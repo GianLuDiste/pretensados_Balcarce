@@ -38,9 +38,14 @@ class User extends Authenticatable
     /**
      * Nivel efectivo en un acceso: la suma de sus perfiles (M gana a C).
      * Devuelve 'M', 'C' o null si no tiene acceso.
+     * Una función no habilitada (accesos.habilitado = 0) no la puede usar nadie, ni el Administrador.
      */
     public function nivelEn(string $codigo): ?string
     {
+        if (! Acceso::estaHabilitado($codigo)) {
+            return null;
+        }
+
         if ($this->esAdmin()) {
             return Acceso::MODIFICACION;
         }

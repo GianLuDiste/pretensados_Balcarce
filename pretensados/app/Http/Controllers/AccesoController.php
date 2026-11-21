@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AccesoRequest;
 use App\Models\Acceso;
 
-/** ABM de accesos: una fila por opción del menú. */
+/**
+ * ABM de accesos: una fila por opción del menú.
+ * Los accesos con habilitado = 0 son invisibles: no se listan y no se pueden abrir, modificar ni borrar
+ * (se habilitan o deshabilitan solo desde la base de datos).
+ */
 class AccesoController extends Controller
 {
     public function index()
     {
-        $accesos = Acceso::withCount('perfiles')->orderBy('orden')->orderBy('nombre')->get();
+        $accesos = Acceso::where('habilitado', true)->withCount('perfiles')->orderBy('orden')->orderBy('nombre')->get();
 
         return view('accesos.index', compact('accesos'));
     }
@@ -32,19 +36,24 @@ class AccesoController extends Controller
 
     public function edit(Acceso $acceso)
     {
+        abort_unless($acceso->habilitado, 404);
+
         return view('accesos.form', ['acceso' => $acceso->loadCount('perfiles')]);
     }
 
     public function update(AccesoRequest $request, Acceso $acceso)
     {
+        abort_unless($acceso->habilitado, 404);
         $d = $request->validated();
-        $acceso->update(['nombre' => $d['nombre'], 'descripcion' => $d['descripcion'] ?? null, 'orden' => $d['orden'] ?? 0]);
+        $acceso->update(['nombre' => $d['nombre'], 'descripcion' => $d['descripcion'] ?? null]
+            + ($acceso->esDelSistema() ? [] : ['orden' => $d['orden'] ?? 0]));   // el orden de los del sistema sale del catálogo
 
         return redirect()->route('accesos.index')->with('ok', "Acceso «{$acceso->nombre}» actualizado.");
     }
 
     public function destroy(Acceso $acceso)
     {
+        abort_unless($acceso->habilitado, 404);
         if ($acceso->esDelSistema()) {
             return back()->withErrors(['acceso' => "«{$acceso->nombre}» es un acceso del sistema y no se puede eliminar."]);
         }

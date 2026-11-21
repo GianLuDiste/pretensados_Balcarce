@@ -14,7 +14,7 @@ class PerfilController extends Controller
 {
     public function index()
     {
-        $perfiles = Perfil::withCount(['accesos', 'usuarios'])->orderByDesc('es_admin')->orderBy('nombre')->get();
+        $perfiles = Perfil::withCount(['accesos' => fn ($q) => $q->where('habilitado', true), 'usuarios'])->orderByDesc('es_admin')->orderBy('nombre')->get();
 
         return view('perfiles.index', compact('perfiles'));
     }
@@ -61,7 +61,7 @@ class PerfilController extends Controller
         DB::transaction(function () use ($perfil, $d, $usuarios) {
             $perfil->update(['nombre' => $d['nombre'], 'descripcion' => $d['descripcion'] ?? null]);
             if (! $perfil->es_admin) {                 // el Administrador tiene acceso total: no lleva accesos
-                $perfil->accesos()->sync($this->nivelesParaSync($d));
+                $perfil->accesos()->sync($this->nivelesParaSync($d, $perfil));
             }
             $perfil->usuarios()->sync($usuarios);
         });
@@ -82,13 +82,26 @@ class PerfilController extends Controller
 
     // ------------------------------------------------------------------
 
-    /** accesos[id] = C|M|'' → [id => ['nivel' => C|M]] sin los vacíos. */
-    private function nivelesParaSync(array $d): array
+    /**
+     * accesos[id] = C|M|'' → [id => ['nivel' => C|M]] sin los vacíos. Consultas e informes nunca quedan en M.
+     * Solo se toman los accesos habilitados (los únicos que muestra el formulario); lo que el perfil ya tenía
+     * en funciones deshabilitadas se conserva, así vuelve a valer si los desarrolladores las habilitan.
+     */
+    private function nivelesParaSync(array $d, ?Perfil $perfil = null): array
     {
-        return collect($d['accesos'] ?? [])
-            ->filter(fn ($nivel) => in_array($nivel, array_keys(Acceso::NIVELES), true))
-            ->mapWithKeys(fn ($nivel, $id) => [(int) $id => ['nivel' => $nivel]])
+        $soloConsulta = Acceso::where('solo_consulta', true)->pluck('id')->flip();
+        $asignables = Acceso::asignables()->pluck('id')->flip();
+
+        $niveles = collect($d['accesos'] ?? [])
+            ->filter(fn ($nivel, $id) => isset($asignables[(int) $id]) && in_array($nivel, array_keys(Acceso::NIVELES), true))
+            ->mapWithKeys(fn ($nivel, $id) => [(int) $id => ['nivel' => isset($soloConsulta[(int) $id]) ? Acceso::CONSULTA : $nivel]])
             ->all();
+
+        foreach ($perfil?->accesos()->where('habilitado', false)->get() ?? [] as $a) {
+            $niveles[$a->id] = ['nivel' => $a->pivot->nivel];
+        }
+
+        return $niveles;
     }
 
     private function idsUsuarios(array $d): array
@@ -103,7 +116,7 @@ class PerfilController extends Controller
 
         return [
             'perfil'      => $perfil,
-            'accesos'     => Acceso::ordenados(),
+            'accesos'     => Acceso::asignables(),
             'niveles'     => $perfil->nivelesPorCodigo(),
             'usuarios'    => User::orderByDesc('activo')->orderBy('name')->get(),
             'soloLectura' => $soloLectura,

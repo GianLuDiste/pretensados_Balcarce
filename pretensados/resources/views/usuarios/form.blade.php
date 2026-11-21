@@ -67,12 +67,18 @@
 
     <section class="panel scroll">
         <h2>Accesos resultantes</h2>
+        <p class="info" style="margin-top:0">Se listan solo las opciones a las que el usuario tiene acceso.</p>
         <table>
             <thead><tr><th>Opción del menú</th><th>Nivel</th></tr></thead>
             <tbody>
-            @foreach ($accesos as $a)
-                <tr><td>{{ $a->nombre }}</td><td class="nivel" data-codigo="{{ $a->codigo }}"></td></tr>
+            @foreach ($accesos->groupBy(fn ($a) => $a->modulo ?? 'otros') as $lista)
+                <tr class="fila-grupo" data-modulo><th colspan="2">{{ $lista->first()->nombreModulo() }}</th></tr>
+                @foreach ($lista as $a)
+                    <tr class="fila-acceso"><td>{{ $a->grupo ? "{$a->grupo} › " : '' }}{{ $a->nombre }}</td>
+                        <td class="nivel" data-codigo="{{ $a->codigo }}" data-solo="{{ $a->solo_consulta ? 1 : 0 }}"></td></tr>
+                @endforeach
             @endforeach
+            <tr id="sin-accesos"><td colspan="2" class="info">Sin accesos.</td></tr>
             </tbody>
         </table>
     </section>
@@ -97,7 +103,21 @@
         marcados.forEach(c => Object.entries(JSON.parse(c.dataset.niveles || '{}')).forEach(([cod, niv]) => {
             if (suma[cod] !== 'M') suma[cod] = niv;
         }));
-        document.querySelectorAll('td.nivel').forEach(td => { td.innerHTML = etiqueta[admin ? 'M' : (suma[td.dataset.codigo] || '')]; });
+        let alguno = false;
+        document.querySelectorAll('td.nivel').forEach(td => {
+            let niv = admin ? 'M' : (suma[td.dataset.codigo] || '');
+            if (niv === 'M' && td.dataset.solo === '1') niv = 'C';
+            td.innerHTML = etiqueta[niv];
+            td.parentElement.hidden = niv === '';
+            alguno = alguno || niv !== '';
+        });
+        // Encabezado de módulo visible solo si alguna de sus filas lo está.
+        document.querySelectorAll('tr[data-modulo]').forEach(h => {
+            let f = h.nextElementSibling, ver = false;
+            while (f && f.classList.contains('fila-acceso')) { ver = ver || !f.hidden; f = f.nextElementSibling; }
+            h.hidden = !ver;
+        });
+        document.getElementById('sin-accesos').hidden = alguno;
     }
     checks.forEach(c => c.addEventListener('change', calcular));
     calcular();

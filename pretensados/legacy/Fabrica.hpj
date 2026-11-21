@@ -1,0 +1,8 @@
+[OPTIONS]
+LCID=0xc0a 0x0 0x0 ; Español (Alfabetización internacional)
+REPORT=Yes
+TITLE=Fábrica de Columnas
+HLP=Fabrica.hlp
+
+[FILES]
+Fabrica.rtf

@@ -142,7 +142,7 @@ class UserController extends Controller
         return [
             'usuario'  => $usuario,
             'perfiles' => Perfil::with('accesos')->orderByDesc('es_admin')->orderBy('nombre')->get(),
-            'accesos'  => Acceso::ordenados(),
+            'accesos'  => Acceso::asignables(),
             'actorEsAdmin' => auth()->user()->esAdmin(),
         ];
     }

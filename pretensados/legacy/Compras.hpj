@@ -1,0 +1,11 @@
+[OPTIONS]
+LCID=0x2c0a 0x0 0x0 ; Español (Argentina)
+REPORT=Yes
+FTS=1
+CONTENTS=CONTENIDO
+TITLE=Subsistema de Compras
+COPYRIGHT=M.E.S.
+HLP=Compras.hlp
+
+[FILES]
+Compras.rtf

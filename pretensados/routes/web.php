@@ -5,8 +5,26 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CotizacionController;
+use App\Http\Controllers\EstadoClienteController;
+use App\Http\Controllers\InformeController;
+use App\Http\Controllers\ObraController;
+use App\Http\Controllers\Compras\OrdenCompraProveedorController;
+use App\Http\Controllers\Costos\ComputoController;
+use App\Http\Controllers\Costos\CostosController;
+use App\Http\Controllers\Materiales\IngresoMateriaPrimaController;
+use App\Http\Controllers\Materiales\StockMateriaPrimaController;
+use App\Http\Controllers\Pedidos\OrdenCompraController;
+use App\Http\Controllers\Pedidos\RemitoController;
 use App\Http\Controllers\PerfilController;
+use App\Http\Controllers\Personal\AsistenciaController;
+use App\Http\Controllers\Produccion\ListaCostoController;
+use App\Http\Controllers\Produccion\ProduccionDiariaController;
+use App\Http\Controllers\Produccion\StockArticuloController;
+use App\Informes\Registro;
+use App\Http\Controllers\SeguimientoCotizacionController;
+use App\Http\Controllers\TablaController;
 use App\Http\Controllers\UserController;
+use App\Support\TablasSimples;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Acceso (solo para quien NO inició sesión) ----------
@@ -42,6 +60,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/{nro}/{ver}/imprimir',      [CotizacionController::class, 'imprimir'])->name('print');
         });
 
+    Route::prefix('cotizaciones/seguimiento')->name('cot-seguimiento.')->whereNumber(['nro', 'ver'])->middleware('acceso:cot-seguimiento')->group(function () {
+        Route::get('/',            [SeguimientoCotizacionController::class, 'index'])->name('index');
+        Route::put('/{nro}/{ver}', [SeguimientoCotizacionController::class, 'update'])->name('update')->middleware('acceso:cot-seguimiento,M');
+    });
+
     Route::get('/articulos/{articulo}/precio', [CotizacionController::class, 'precioArticulo'])
         ->whereNumber('articulo')->name('articulos.precio')->middleware('acceso:cotizaciones');
 
@@ -58,6 +81,196 @@ Route::middleware('auth')->group(function () {
             Route::put('/{cliente}',    [ClienteController::class, 'update'])->name('update')->middleware('acceso:clientes,M');
             Route::delete('/{cliente}', [ClienteController::class, 'destroy'])->name('destroy')->middleware('acceso:clientes,M');
         });
+
+    // ---------- ABM simples (App\Support\TablasSimples): Tablas, tipos de artículo/material, proveedores ----------
+    foreach (TablasSimples::todas() as $codigo => $def) {
+        Route::prefix($def['url'] ?? TablasSimples::url($codigo))->name("{$codigo}.")
+            ->where(['id' => '[^/]+'])
+            ->middleware("acceso:{$codigo}")
+            ->group(function () use ($codigo, $def) {
+                Route::get('/',          [TablaController::class, 'index'])->name('index')->defaults('tabla', $codigo);
+                if ($def['alta'] ?? true) {
+                    Route::get('/nuevo', [TablaController::class, 'create'])->name('create')->defaults('tabla', $codigo)->middleware("acceso:{$codigo},M");
+                    Route::post('/',     [TablaController::class, 'store'])->name('store')->defaults('tabla', $codigo)->middleware("acceso:{$codigo},M");
+                }
+                Route::get('/imprimir',  [TablaController::class, 'imprimir'])->name('print')->defaults('tabla', $codigo);
+                Route::get('/{id}',      [TablaController::class, 'edit'])->name('edit')->defaults('tabla', $codigo);
+                Route::put('/{id}',      [TablaController::class, 'update'])->name('update')->defaults('tabla', $codigo)->middleware("acceso:{$codigo},M");
+                if ($def['baja'] ?? true) {
+                    Route::delete('/{id}', [TablaController::class, 'destroy'])->name('destroy')->defaults('tabla', $codigo)->middleware("acceso:{$codigo},M");
+                }
+            });
+    }
+
+    // ---------- Pedidos ----------
+    Route::prefix('pedidos/ordenes-compra')->name('ped-oc.')->whereNumber(['nro', 'ver'])->middleware('acceso:ped-oc')->group(function () {
+        Route::get('/',                                [OrdenCompraController::class, 'index'])->name('index');
+        Route::get('/nueva',                           [OrdenCompraController::class, 'create'])->name('create')->middleware('acceso:ped-oc,M');
+        Route::get('/desde-cotizacion/{nro}/{ver}',    [OrdenCompraController::class, 'desdeCotizacion'])->name('desdeCotizacion')->middleware('acceso:ped-oc,M');
+        Route::post('/',                               [OrdenCompraController::class, 'store'])->name('store')->middleware('acceso:ped-oc,M');
+        Route::get('/{nro}',                           [OrdenCompraController::class, 'edit'])->name('edit');
+        Route::put('/{nro}',                           [OrdenCompraController::class, 'update'])->name('update')->middleware('acceso:ped-oc,M');
+        Route::delete('/{nro}',                        [OrdenCompraController::class, 'destroy'])->name('destroy')->middleware('acceso:ped-oc,M');
+    });
+    Route::prefix('pedidos/remitos')->name('ped-remitos.')->whereNumber('nro')->middleware('acceso:ped-remitos')->group(function () {
+        Route::get('/',               [RemitoController::class, 'index'])->name('index');
+        Route::get('/nuevo',          [RemitoController::class, 'create'])->name('create')->middleware('acceso:ped-remitos,M');
+        Route::post('/',              [RemitoController::class, 'store'])->name('store')->middleware('acceso:ped-remitos,M');
+        Route::get('/{nro}',          [RemitoController::class, 'edit'])->name('edit');
+        Route::put('/{nro}',          [RemitoController::class, 'update'])->name('update')->middleware('acceso:ped-remitos,M');
+        Route::delete('/{nro}',       [RemitoController::class, 'destroy'])->name('destroy')->middleware('acceso:ped-remitos,M');
+        Route::get('/{nro}/imprimir', [RemitoController::class, 'imprimir'])->name('print');
+    });
+    Route::prefix('pedidos/consultas/remitos')->name('ped-con-remitos.')->whereNumber('nro')->middleware('acceso:ped-con-remitos')->group(function () {
+        Route::get('/',      [RemitoController::class, 'consulta'])->name('index');
+        Route::get('/{nro}', [RemitoController::class, 'show'])->name('show');
+    });
+    Route::prefix('pedidos/remitos-estado')->name('ped-remitos-estado.')->whereNumber('nro')->middleware('acceso:ped-remitos-estado')->group(function () {
+        Route::get('/',      [RemitoController::class, 'estados'])->name('index');
+        Route::put('/{nro}', [RemitoController::class, 'cambiarEstado'])->name('update')->middleware('acceso:ped-remitos-estado,M');
+    });
+    Route::prefix('pedidos/devoluciones')->name('ped-devoluciones.')->middleware('acceso:ped-devoluciones')->group(function () {
+        Route::get('/',  [RemitoController::class, 'devolucion'])->name('index');
+        Route::post('/', [RemitoController::class, 'grabarDevolucion'])->name('store')->middleware('acceso:ped-devoluciones,M');
+    });
+    Route::prefix('pedidos/consultas/ordenes-compra')->name('ped-con-oc.')->whereNumber('nro')->middleware('acceso:ped-con-oc')->group(function () {
+        Route::get('/',      [OrdenCompraController::class, 'consulta'])->name('index');
+        Route::get('/{nro}', [OrdenCompraController::class, 'show'])->name('show');
+    });
+
+    // ---------- Compras (OC a proveedores) ----------
+    Route::prefix('compras/ordenes')->name('cmp-oc.')->whereNumber('id')->middleware('acceso:cmp-oc')->group(function () {
+        Route::get('/',              [OrdenCompraProveedorController::class, 'index'])->name('index');
+        Route::get('/nueva',         [OrdenCompraProveedorController::class, 'create'])->name('create')->middleware('acceso:cmp-oc,M');
+        Route::post('/',             [OrdenCompraProveedorController::class, 'store'])->name('store')->middleware('acceso:cmp-oc,M');
+        Route::get('/{id}',          [OrdenCompraProveedorController::class, 'edit'])->name('edit');
+        Route::put('/{id}',          [OrdenCompraProveedorController::class, 'update'])->name('update')->middleware('acceso:cmp-oc,M');
+        Route::delete('/{id}',       [OrdenCompraProveedorController::class, 'destroy'])->name('destroy')->middleware('acceso:cmp-oc,M');
+        Route::get('/{id}/imprimir', [OrdenCompraProveedorController::class, 'imprimir'])->name('print');
+    });
+    Route::prefix('compras/consulta')->name('cmp-con-oc.')->whereNumber('id')->middleware('acceso:cmp-con-oc')->group(function () {
+        Route::get('/',              [OrdenCompraProveedorController::class, 'consulta'])->name('index');
+        Route::get('/{id}/imprimir', [OrdenCompraProveedorController::class, 'imprimir'])->name('print');
+    });
+
+    // ---------- Sistema Costos ----------
+    Route::prefix('costos/clasificar')->name('cos-clasificar.')->middleware('acceso:cos-clasificar')->group(function () {
+        Route::get('/',  [CostosController::class, 'clasificar'])->name('index');
+        Route::post('/', [CostosController::class, 'grabarClasificacion'])->name('store')->middleware('acceso:cos-clasificar,M');
+    });
+    Route::prefix('costos/mano-obra')->name('cos-mano-obra.')->middleware('acceso:cos-mano-obra')->group(function () {
+        Route::get('/',  [CostosController::class, 'manoObra'])->name('index');
+        Route::post('/', [CostosController::class, 'grabarManoObra'])->name('store')->middleware('acceso:cos-mano-obra,M');
+    });
+    Route::prefix('costos/mano-obra-global')->name('cos-mano-obra-global.')->middleware('acceso:cos-mano-obra-global')->group(function () {
+        Route::get('/',  [CostosController::class, 'global'])->name('index');
+        Route::post('/', [CostosController::class, 'grabarGlobal'])->name('store')->middleware('acceso:cos-mano-obra-global,M');
+    });
+    Route::prefix('costos/materiales')->name('cos-materiales.')->whereNumber('id')->middleware('acceso:cos-materiales')->group(function () {
+        Route::get('/',        [CostosController::class, 'materiales'])->name('index');
+        Route::get('/nuevo',   [CostosController::class, 'material'])->name('create')->middleware('acceso:cos-materiales,M');
+        Route::post('/',       [CostosController::class, 'grabarMaterial'])->name('store')->middleware('acceso:cos-materiales,M');
+        Route::get('/{id}',    [CostosController::class, 'material'])->name('edit');
+        Route::put('/{id}',    [CostosController::class, 'grabarMaterial'])->name('update')->middleware('acceso:cos-materiales,M');
+        Route::delete('/{id}', [CostosController::class, 'borrarMaterial'])->name('destroy')->middleware('acceso:cos-materiales,M');
+    });
+    // Cómputo: una entrada de menú por grupo (accesos del relevamiento); el permiso de cada familia se valida en el controlador
+    foreach (['cos-computo' => 'postes', 'cos-computo-columnas' => 'columnas', 'cos-computo-vinculos' => 'vinculos', 'cos-computo-hormigon' => 'hormigon'] as $cod => $fam) {
+        if ($cod !== 'cos-computo') {
+            Route::get("costos/computo-grupo/{$fam}", fn () => redirect()->route('cos-computo.index', $fam))->name("{$cod}.index")->middleware("acceso:{$cod}");
+        }
+    }
+    Route::prefix('costos/computo')->name('cos-computo.')
+        ->where(['art' => '[0-9]+', 'familia' => implode('|', array_keys(\App\Services\ComputoCostos::FAMILIAS))])->group(function () {
+            Route::get('/{familia?}',              fn (?string $familia = null) => $familia
+                ? app(ComputoController::class)->index($familia) : redirect()->route('cos-computo.index', 'postes'))->name('index');
+            Route::get('/{familia}/{art}',          [ComputoController::class, 'edit'])->name('edit');
+            Route::put('/{familia}/{art}',          [ComputoController::class, 'update'])->name('update');
+            Route::get('/{familia}/{art}/imprimir', [ComputoController::class, 'imprimir'])->name('print');
+        });
+
+    // ---------- Producción ----------
+    Route::prefix('produccion/costos')->name('pro-costos.')->whereNumber('lista')->middleware('acceso:pro-costos')->group(function () {
+        Route::get('/',                 [ListaCostoController::class, 'index'])->name('index');
+        Route::get('/nueva',            [ListaCostoController::class, 'create'])->name('create')->middleware('acceso:pro-costos,M');
+        Route::post('/',                [ListaCostoController::class, 'store'])->name('store')->middleware('acceso:pro-costos,M');
+        Route::get('/{lista}',          [ListaCostoController::class, 'edit'])->name('edit');
+        Route::put('/{lista}',          [ListaCostoController::class, 'update'])->name('update')->middleware('acceso:pro-costos,M');
+        Route::get('/{lista}/imprimir', [ListaCostoController::class, 'imprimir'])->name('print');
+    });
+    Route::prefix('produccion/ajustes-stock')->name('pro-ajustes-stock.')->middleware('acceso:pro-ajustes-stock')->group(function () {
+        Route::get('/',         [StockArticuloController::class, 'ajustes'])->name('index');
+        Route::post('/',        [StockArticuloController::class, 'grabarAjustes'])->name('store')->middleware('acceso:pro-ajustes-stock,M');
+        Route::get('/imprimir', [StockArticuloController::class, 'imprimirAjustes'])->name('print');
+    });
+    Route::prefix('produccion/movimientos-stock')->name('pro-movimientos.')->middleware('acceso:pro-movimientos')->group(function () {
+        Route::get('/',  [StockArticuloController::class, 'movimiento'])->name('index');
+        Route::post('/', [StockArticuloController::class, 'grabarMovimiento'])->name('store')->middleware('acceso:pro-movimientos,M');
+    });
+    Route::prefix('produccion/entregas')->name('pro-entregas.')->middleware('acceso:pro-entregas')->group(function () {
+        Route::get('/',  [StockArticuloController::class, 'entrega'])->name('index');
+        Route::post('/', [StockArticuloController::class, 'grabarEntrega'])->name('store')->middleware('acceso:pro-entregas,M');
+    });
+    Route::prefix('produccion/diaria')->name('pro-produccion.')->middleware('acceso:pro-produccion')->group(function () {
+        Route::get('/',  [ProduccionDiariaController::class, 'index'])->name('index');
+        Route::post('/', [ProduccionDiariaController::class, 'store'])->name('store')->middleware('acceso:pro-produccion,M');
+    });
+
+    // ---------- Materiales ----------
+    Route::prefix('materiales/ingresos')->name('mat-ingreso.')->whereNumber('nro')->middleware('acceso:mat-ingreso')->group(function () {
+        Route::get('/',         [IngresoMateriaPrimaController::class, 'index'])->name('index');
+        Route::get('/nuevo',    [IngresoMateriaPrimaController::class, 'create'])->name('create')->middleware('acceso:mat-ingreso,M');
+        Route::post('/',        [IngresoMateriaPrimaController::class, 'store'])->name('store')->middleware('acceso:mat-ingreso,M');
+        Route::get('/imprimir', [IngresoMateriaPrimaController::class, 'imprimir'])->name('print');
+        Route::get('/{nro}',    [IngresoMateriaPrimaController::class, 'edit'])->name('edit');
+        Route::put('/{nro}',    [IngresoMateriaPrimaController::class, 'update'])->name('update')->middleware('acceso:mat-ingreso,M');
+        Route::delete('/{nro}', [IngresoMateriaPrimaController::class, 'destroy'])->name('destroy')->middleware('acceso:mat-ingreso,M');
+    });
+    Route::prefix('materiales/ajustes-stock')->name('mat-ajustes-stock.')->middleware('acceso:mat-ajustes-stock')->group(function () {
+        Route::get('/',         [StockMateriaPrimaController::class, 'index'])->name('index');
+        Route::post('/',        [StockMateriaPrimaController::class, 'store'])->name('store')->middleware('acceso:mat-ajustes-stock,M');
+        Route::get('/imprimir', [StockMateriaPrimaController::class, 'imprimir'])->name('print');
+    });
+
+    // ---------- Personal ----------
+    Route::prefix('personal/asistencia')->name('per-asistencia.')->middleware('acceso:per-asistencia')->group(function () {
+        Route::get('/',  [AsistenciaController::class, 'index'])->name('index');
+        Route::post('/', [AsistenciaController::class, 'store'])->name('store')->middleware('acceso:per-asistencia,M');
+    });
+
+    // ---------- Informes (App\Informes\*): pantalla, impresión y CSV ----------
+    foreach (array_keys(Registro::todos()) as $codigo) {
+        Route::prefix(Registro::url($codigo))->name("{$codigo}.")->middleware("acceso:{$codigo}")
+            ->group(function () use ($codigo) {
+                Route::get('/',         [InformeController::class, 'show'])->name('index')->defaults('informe', $codigo);
+                Route::get('/imprimir', [InformeController::class, 'imprimir'])->name('print')->defaults('informe', $codigo);
+                Route::get('/csv',      [InformeController::class, 'csv'])->name('csv')->defaults('informe', $codigo);
+            });
+    }
+
+    // ---------- Obras ----------
+    Route::prefix('obras/costo-mano-obra')->name('obr-costo-mo.')->middleware('acceso:obr-costo-mo')->group(function () {
+        Route::get('/',  [ObraController::class, 'costoMo'])->name('index');
+        Route::post('/', [ObraController::class, 'grabarCostoMo'])->name('store')->middleware('acceso:obr-costo-mo,M');
+    });
+    Route::prefix('obras/mano-obra')->name('obr-carga-mo.')->middleware('acceso:obr-carga-mo')->group(function () {
+        Route::get('/',  [ObraController::class, 'cargaMo'])->name('index');
+        Route::post('/', [ObraController::class, 'grabarCargaMo'])->name('store')->middleware('acceso:obr-carga-mo,M');
+    });
+    Route::prefix('obras/remitos')->name('obr-remitos.')->whereNumber('nro')->middleware('acceso:obr-remitos')->group(function () {
+        Route::get('/',         [ObraController::class, 'remitos'])->name('index');
+        Route::get('/nuevo',    [ObraController::class, 'remito'])->name('create')->middleware('acceso:obr-remitos,M');
+        Route::post('/',        [ObraController::class, 'grabarRemito'])->name('store')->middleware('acceso:obr-remitos,M');
+        Route::get('/{nro}',    [ObraController::class, 'remito'])->name('edit');
+        Route::put('/{nro}',    [ObraController::class, 'grabarRemito'])->name('update')->middleware('acceso:obr-remitos,M');
+        Route::delete('/{nro}', [ObraController::class, 'borrarRemito'])->name('destroy')->middleware('acceso:obr-remitos,M');
+    });
+
+    // ---------- Clientes: cambio de estado ----------
+    Route::prefix('clientes-estado')->name('fac-clientes-estado.')->whereNumber('cliente')->middleware('acceso:fac-clientes-estado')->group(function () {
+        Route::get('/',          [EstadoClienteController::class, 'index'])->name('index');
+        Route::put('/{cliente}', [EstadoClienteController::class, 'update'])->name('update')->middleware('acceso:fac-clientes-estado,M');
+    });
 
     // ---------- Seguridad: usuarios, perfiles y accesos ----------
     $abm = function (string $prefijo, string $param, string $controller) {

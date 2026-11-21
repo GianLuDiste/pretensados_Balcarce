@@ -5,6 +5,7 @@
     $v = fn ($k) => old($k, $perfil->{$k});
     $nivelDe = fn ($a) => old("accesos.{$a->id}", $niveles[$a->codigo] ?? '');
     $usuariosMarcados = array_map('intval', old('usuarios', $perfil->usuarios->pluck('id')->all()));
+    $porModulo = $accesos->groupBy(fn ($a) => $a->modulo ?? 'otros');
 @endphp
 
 @section('content')
@@ -29,30 +30,57 @@
         </div>
     </section>
 
-    <section class="panel scroll">
+    <section class="panel">
         <h2>Accesos del perfil</h2>
         @if ($perfil->es_admin)
             <p class="info" style="margin:0">El perfil Administrador tiene <strong>modificación en todos los accesos</strong>, incluidos los que se agreguen en el futuro. No necesita configuración.</p>
         @else
-            <p class="info" style="margin-top:0"><strong>Solo consulta:</strong> ver, buscar e imprimir. <strong>Modificación:</strong> además, dar de alta, modificar y eliminar.</p>
-            <table>
-                <thead><tr><th>Opción del menú</th><th>Nivel</th></tr></thead>
-                <tbody>
-                @foreach ($accesos as $a)
-                    <tr>
-                        <td><strong>{{ $a->nombre }}</strong>@if ($a->descripcion)<br><span class="info">{{ $a->descripcion }}</span>@endif</td>
-                        <td>
-                            <div class="niveles" role="radiogroup" aria-label="Nivel en {{ $a->nombre }}">
-                                <label class="check-line"><input type="radio" name="accesos[{{ $a->id }}]" value="" @checked($nivelDe($a) === '')> Sin acceso</label>
-                                @foreach (\App\Models\Acceso::NIVELES as $cod => $nombre)
-                                    <label class="check-line"><input type="radio" name="accesos[{{ $a->id }}]" value="{{ $cod }}" @checked($nivelDe($a) === $cod)> {{ $nombre }}</label>
-                                @endforeach
-                            </div>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
+            <p class="info" style="margin-top:0"><strong>Solo consulta:</strong> ver, buscar e imprimir. <strong>Modificación:</strong> además, dar de alta, modificar y eliminar.
+                Las consultas e informes solo tienen nivel de consulta. Abrí cada módulo para ver sus opciones.</p>
+            @foreach ($porModulo as $modulo => $lista)
+                @php
+                    $conAcceso = $lista->filter(fn ($a) => $nivelDe($a) !== '')->count();
+                    $nombreModulo = $lista->first()->nombreModulo();
+                @endphp
+                <details class="modulo-accesos" data-modulo="{{ $modulo }}" @if ($errors->has('accesos.*')) open @endif>
+                    <summary>
+                        <strong>{{ $nombreModulo }}</strong>
+                        <span class="info cuenta" data-total="{{ $lista->count() }}">{{ $conAcceso }} de {{ $lista->count() }} con acceso</span>
+                    </summary>
+                    @unless ($soloLectura)
+                        <div class="actions todo-modulo" style="margin:.4rem 0 .6rem">
+                            <span class="info">Todo el módulo:</span>
+                            <button type="button" class="btn sec chico" data-nivel="">Sin acceso</button>
+                            <button type="button" class="btn sec chico" data-nivel="C">Solo consulta</button>
+                            <button type="button" class="btn sec chico" data-nivel="M">Modificación</button>
+                        </div>
+                    @endunless
+                    <div class="scroll">
+                    <table>
+                        <thead><tr><th>Opción del menú</th><th>Nivel</th></tr></thead>
+                        <tbody>
+                        @foreach ($lista as $a)
+                            @if ($a->grupo && ($loop->first || $lista[$loop->index - 1]->grupo !== $a->grupo))
+                                <tr class="fila-grupo"><th colspan="2">{{ $a->grupo }}</th></tr>
+                            @endif
+                            <tr>
+                                <td><strong>{{ $a->nombre }}</strong>@if ($a->descripcion)<br><span class="info">{{ $a->descripcion }}</span>@endif</td>
+                                <td>
+                                    <div class="niveles" role="radiogroup" aria-label="Nivel en {{ $a->nombre }}">
+                                        <label class="check-line"><input type="radio" name="accesos[{{ $a->id }}]" value="" @checked($nivelDe($a) === '')> Sin acceso</label>
+                                        <label class="check-line"><input type="radio" name="accesos[{{ $a->id }}]" value="C" @checked($nivelDe($a) === 'C')> {{ $a->solo_consulta ? 'Consulta' : 'Solo consulta' }}</label>
+                                        @unless ($a->solo_consulta)
+                                            <label class="check-line"><input type="radio" name="accesos[{{ $a->id }}]" value="M" @checked($nivelDe($a) === 'M')> Modificación</label>
+                                        @endunless
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                    </div>
+                </details>
+            @endforeach
         @endif
     </section>
 
@@ -88,3 +116,27 @@
     <form id="form-eliminar" method="POST" action="{{ route('perfiles.destroy', $perfil) }}">@csrf @method('DELETE')</form>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+// Botones "Todo el módulo" y contador de opciones con acceso por módulo.
+document.querySelectorAll('details.modulo-accesos').forEach(function (det) {
+    const cuenta = det.querySelector('.cuenta');
+    function contar() {
+        const n = [...det.querySelectorAll('input[type=radio]:checked')].filter(r => r.value !== '').length;
+        cuenta.textContent = n + ' de ' + cuenta.dataset.total + ' con acceso';
+    }
+    det.querySelectorAll('.todo-modulo button').forEach(function (b) {
+        b.addEventListener('click', function () {
+            det.querySelectorAll('.niveles').forEach(function (g) {
+                // Si el acceso es de solo consulta y se pide M, queda en consulta.
+                const r = g.querySelector('input[value="' + b.dataset.nivel + '"]') || g.querySelector('input[value="C"]');
+                r.checked = true;
+            });
+            contar();
+        });
+    });
+    det.addEventListener('change', contar);
+});
+</script>
+@endpush

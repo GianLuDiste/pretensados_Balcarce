@@ -65,7 +65,15 @@ class CotizacionController extends Controller
             ->orderByDesc('Nro_Cotizacion')->orderByDesc('Version')
             ->paginate(25)->withQueryString();
 
+        // OC generadas desde cada cotización de la página ("quedan marcadas en las cotizaciones")
+        $ocs = \Illuminate\Support\Facades\DB::table('ordenes compra')
+            ->whereIn('Nro_Cotizacion', $cotizaciones->pluck('Nro_Cotizacion')->unique())
+            ->get(['Nro_Cotizacion', 'Version_Cotizacion', 'NUMERO'])
+            ->groupBy(fn ($o) => "{$o->Nro_Cotizacion}/{$o->Version_Cotizacion}")
+            ->map(fn ($g) => $g->pluck('NUMERO')->all());
+
         return view('cotizaciones.index', [
+            'ocs'          => $ocs,
             'cotizaciones' => $cotizaciones,
             'estados'      => CotizacionEstado::orderBy('estado')->get(),
             'filtro'       => ['desde' => $desde, 'hasta' => $hasta, 'estados' => $estados],

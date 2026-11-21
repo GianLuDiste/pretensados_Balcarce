@@ -1,0 +1,50 @@
+@extends('layouts.app')
+@section('title', 'Órdenes de compra a proveedores')
+@section('main_class', 'page ancha')
+@section('content')
+@php($modifica = ! $consulta && auth()->user()->puedeModificar('cmp-oc'))
+<h1>{{ $consulta ? 'Consulta de órdenes de compra a proveedores' : 'Órdenes de compra a proveedores' }}</h1>
+
+<section class="panel">
+    <form method="GET" class="grid" style="align-items:end">
+        <div><label for="nro">Nº de OC</label><input id="nro" type="number" name="nro" value="{{ request('nro') }}"></div>
+        <div><label for="proveedor">Proveedor</label>
+            <select id="proveedor" name="proveedor"><option value="">Todos</option>
+                @foreach ($proveedores as $cod => $rs)<option value="{{ $cod }}" @selected(request('proveedor') == $cod)>{{ $rs }}</option>@endforeach
+            </select></div>
+        <div><label for="texto">Detalle contiene</label><input id="texto" name="texto" value="{{ request('texto') }}"></div>
+        <div><label for="desde">Desde</label><input id="desde" type="date" name="desde" value="{{ request('desde') }}"></div>
+        <div><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" value="{{ request('hasta') }}"></div>
+        <div class="actions">
+            <button class="btn">Buscar</button>
+            <a class="btn sec" href="{{ route(($consulta ? 'cmp-con-oc' : 'cmp-oc') . '.index') }}">Limpiar</a>
+            @if ($modifica)<a class="btn" href="{{ route('cmp-oc.create') }}">Nueva OC</a>@endif
+        </div>
+    </form>
+</section>
+
+<section class="panel scroll">
+    <table>
+        <thead><tr><th class="num">Nº OC</th><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th class="num">Total</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+        <tbody>
+        @forelse ($ocs as $o)
+            <tr>
+                <td class="num"><strong>{{ sprintf('%08d', $o->NroCbte) }}</strong></td>
+                <td>{{ \Illuminate\Support\Carbon::parse($o->Fecha)->format('d/m/Y') }}</td>
+                <td>{{ $o->PROVEEDOR }}</td>
+                <td>{{ \Illuminate\Support\Str::limit($o->DETALLE, 90) }}</td>
+                <td class="num">{{ number_format((float) $o->Total_Neto, 2, ',', '.') }}</td>
+                <td class="iconos">
+                    @if (! $consulta)@include('layouts._ico-abrir', ['href' => route('cmp-oc.edit', $o->IdOC), 'modifica' => $modifica, 'que' => "OC {$o->NroCbte}"])@endif
+                    <a class="ico-btn" target="_blank" href="{{ route($consulta ? 'cmp-con-oc.print' : 'cmp-oc.print', $o->IdOC) }}" title="Imprimir OC {{ $o->NroCbte }}" aria-label="Imprimir OC {{ $o->NroCbte }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></a>
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="6" class="info">No hay órdenes de compra para esa búsqueda.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</section>
+{{ $ocs->links('vendor.pagination.brand') }}
+@endsection

@@ -20,6 +20,9 @@ class VerificarAcceso
             && ($nivel === Acceso::MODIFICACION ? $user->puedeModificar($codigo) : $user->puedeVer($codigo));
 
         if (! $ok) {
+            if (! Acceso::estaHabilitado($codigo)) {
+                abort(404);   // función deshabilitada: para el usuario no existe
+            }
             $nombre = Acceso::where('codigo', $codigo)->value('nombre') ?? $codigo;
             abort(403, $nivel === Acceso::MODIFICACION
                 ? "No tiene permiso de modificación en {$nombre}."

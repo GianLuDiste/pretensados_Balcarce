@@ -72,6 +72,72 @@
     });
     sync();
 })();
+
+// Tablas de renglones: <table data-items> con un <template> de fila (índice __i__), botón [data-agregar="#tabla"],
+// botón .i-del por fila. Cálculo opcional: inputs [data-cant] y [data-precio] → celda/input [data-subtotal];
+// total en [data-total="#tabla"]. Un <select> con opciones data-precio / data-unidad propone esos valores en la fila.
+(function () {
+    const num = v => parseFloat(String(v).replace(',', '.')) || 0;
+    const fmt = v => v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.querySelectorAll('table[data-items]').forEach(function (tabla) {
+        const tb = tabla.tBodies[0], tpl = tabla.querySelector('template');
+        let n = tb.rows.length + 1000;
+        function recalcular() {
+            let total = 0;
+            [...tb.rows].forEach(tr => {
+                const c = tr.querySelector('[data-cant]'), p = tr.querySelector('[data-precio]'), s = tr.querySelector('[data-subtotal]');
+                if (c && p && s) {
+                    const st = num(c.value) * num(p.value); total += st;
+                    if (s.tagName === 'INPUT') s.value = st.toFixed(2); else s.textContent = fmt(st);
+                }
+            });
+            document.querySelectorAll('[data-total="#' + tabla.id + '"]').forEach(el => {
+                if (el.tagName === 'INPUT') el.value = total.toFixed(2); else el.textContent = fmt(total);
+            });
+            tabla.dispatchEvent(new CustomEvent('items:total', { detail: total }));
+        }
+        function enlazar(tr) {
+            tr.querySelector('.i-del')?.addEventListener('click', () => { tr.remove(); recalcular(); });
+            tr.querySelectorAll('select').forEach(sel => sel.addEventListener('change', () => {
+                const o = sel.selectedOptions[0]; if (!o) return;
+                const p = tr.querySelector('[data-precio]'), u = tr.querySelector('[data-unidad]');
+                if (o.dataset.precio !== undefined && p && (!p.value || num(p.value) === 0)) p.value = o.dataset.precio;
+                if (o.dataset.unidad !== undefined && u) { if (u.tagName === 'INPUT') u.value = o.dataset.unidad; else u.textContent = o.dataset.unidad; }
+                recalcular();
+            }));
+        }
+        [...tb.rows].forEach(enlazar);
+        tabla.addEventListener('input', recalcular);
+        document.querySelectorAll('[data-agregar="#' + tabla.id + '"]').forEach(b => b.addEventListener('click', () => {
+            const frag = tpl.content.cloneNode(true);
+            frag.querySelectorAll('[name]').forEach(el => { el.name = el.name.replace(/__i__/g, n); });
+            n++;
+            const tr = frag.querySelector('tr'); tb.appendChild(frag); enlazar(tr); recalcular();
+            tr.querySelector('select, input:not([type=hidden])')?.focus();
+        }));
+        recalcular();
+    });
+})();
+
+// Formularios con grillas grandes: <form data-grilla="items"> envía items[..][..] como un solo campo items_json
+// (PHP limita la cantidad de campos por formulario: max_input_vars).
+document.querySelectorAll('form[data-grilla]').forEach(function (f) {
+    f.addEventListener('submit', function () {
+        const pref = f.dataset.grilla, datos = {};
+        f.querySelectorAll('[name^="' + pref + '["]').forEach(function (el) {
+            if (el.disabled || ((el.type === 'checkbox' || el.type === 'radio') && !el.checked)) return;
+            const claves = el.name.slice(pref.length).match(/\[([^\]]*)\]/g).map(k => k.slice(1, -1));
+            let o = datos;
+            claves.forEach((k, i) => { if (i === claves.length - 1) o[k] = el.value; else o = (o[k] = o[k] || {}); });
+            el.dataset.nombre = el.name; el.removeAttribute('name');
+        });
+        let h = f.querySelector('input[name="' + pref + '_json"]');
+        if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = pref + '_json'; f.appendChild(h); }
+        h.value = JSON.stringify(datos);
+        // Si el envío se cancela (p. ej. confirm), se restauran los nombres
+        setTimeout(() => f.querySelectorAll('[data-nombre]').forEach(el => { el.name = el.dataset.nombre; }), 0);
+    });
+});
 </script>
 @stack('scripts')
 </body>

@@ -291,3 +291,29 @@ tbody tr:last-child td { border-bottom: 0; }
 .estado-vacio { text-align: center; padding: 3rem 1rem; }
 .estado-vacio .codigo { font-size: 3.5rem; font-weight: 800; color: var(--lime); line-height: 1; margin-bottom: .75rem; }
 .estado-vacio p { color: var(--soft); max-width: 32rem; margin: 0 auto 1.5rem; }
+
+/* ---- Menú generado desde el catálogo: subtítulos (Consultas, Informes) y desplegables largos ---- */
+.sub-grupo { padding: .55rem .75rem .2rem; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+@media (min-width: 901px) {
+    .nav-collapsed .has-sub > .sub { max-height: calc(100vh - 1rem); overflow-y: auto; }
+}
+
+/* Filas de subtítulo dentro de tablas (módulo / grupo) */
+tr.fila-grupo th { background: rgba(255,255,255,.05); color: var(--lime); padding-top: .5rem; padding-bottom: .5rem; }
+tr.fila-total td, tr.fila-total th { font-weight: 700; border-top: 2px solid var(--line); }
+tr.fila-subtotal td { font-weight: 600; color: var(--soft); background: rgba(255,255,255,.03); }
+
+/* Perfil: accesos agrupados por módulo */
+details.modulo-accesos { border: 1px solid var(--line); border-radius: 8px; padding: .55rem .8rem; margin-bottom: .55rem; }
+details.modulo-accesos > summary { cursor: pointer; display: flex; gap: .8rem; align-items: baseline; flex-wrap: wrap; }
+details.modulo-accesos[open] > summary { margin-bottom: .3rem; }
+.btn.chico { padding: .25rem .65rem; font-size: .8rem; }
+
+/* Informes: totales y gráfico de barras simple */
+.resumen { display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; margin: .2rem 0 .8rem; }
+.resumen div { display: flex; flex-direction: column; }
+.resumen span { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.resumen strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.barra { height: .7rem; background: var(--lime); border-radius: 3px; min-width: 1px; }
+.tag-ok { color: var(--ok-ink); } .tag-err { color: var(--danger-ink); }
+td.nowrap, th.nowrap { white-space: nowrap; }
