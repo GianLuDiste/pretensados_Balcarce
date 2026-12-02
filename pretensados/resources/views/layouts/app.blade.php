@@ -139,6 +139,7 @@ document.querySelectorAll('form[data-grilla]').forEach(function (f) {
     });
 });
 </script>
+<script src="{{ asset('js/calendario.js') }}?v={{ filemtime(public_path('js/calendario.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

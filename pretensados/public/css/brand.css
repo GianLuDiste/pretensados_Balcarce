@@ -317,3 +317,54 @@ details.modulo-accesos[open] > summary { margin-bottom: .3rem; }
 .barra { height: .7rem; background: var(--lime); border-radius: 3px; min-width: 1px; }
 .tag-ok { color: var(--ok-ink); } .tag-err { color: var(--danger-ink); }
 td.nowrap, th.nowrap { white-space: nowrap; }
+
+/* ============================ CALENDARIO (js/calendario.js) ============================ */
+/* Campo de fecha: se oculta el ícono nativo y se dibuja uno propio */
+input:is([type=date], [type=month]):not([data-calendario=nativo]) {
+    padding-right: 2.4rem; cursor: pointer; font-variant-numeric: tabular-nums;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A0C728' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .7rem center; background-size: 18px;
+}
+input:is([type=date], [type=month]):not([data-calendario=nativo])::-webkit-calendar-picker-indicator { display: none; }
+input:is([type=date], [type=month]):is(:disabled, [readonly]) { cursor: default; background-image: none; padding-right: .65rem; }
+
+.cal { position: fixed; z-index: 1000; width: 300px; padding: .7rem .7rem .55rem; font-family: var(--font); color: var(--text);
+       background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--lime); border-radius: 12px;
+       box-shadow: 0 18px 44px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25);
+       opacity: 0; transform: translateY(-4px); transition: opacity .12s ease, transform .12s ease; }
+.cal.abierto { opacity: 1; transform: none; }
+.cal button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.cal button:disabled { cursor: default; }
+.cal svg { width: 18px; height: 18px; }
+
+.cal-cab { display: flex; align-items: center; gap: .25rem; margin-bottom: .45rem; }
+.cal-nav { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; color: var(--soft); }
+.cal-nav:hover { background: rgba(255,255,255,.08); color: var(--lime); }
+.cal-tit { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; height: 34px;
+           font-weight: 700; font-size: .98rem; border-radius: 8px; }
+.cal-tit svg { width: 15px; height: 15px; color: var(--muted); }
+.cal-tit:not(:disabled):hover { background: rgba(255,255,255,.08); color: var(--lime); }
+.cal-tit:not(:disabled):hover svg { color: var(--lime); }
+
+.cal-sem, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-sem span { text-align: center; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+                color: var(--muted); padding: .25rem 0 .35rem; }
+.cal-sem span:nth-child(n+6) { color: rgba(160,199,40,.75); }   /* sábado y domingo */
+
+.cal-d, .cal-c { position: relative; border-radius: 8px; font-variant-numeric: tabular-nums; font-weight: 500; transition: background .1s; }
+.cal-d { height: 36px; font-size: .9rem; }
+.cal-grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: .2rem 0 .3rem; }
+.cal-c { height: 50px; font-size: .92rem; }
+.cal-d:not(:disabled):hover, .cal-c:not(:disabled):hover { background: rgba(255,255,255,.09); }
+.cal-d.fuera { color: rgba(255,255,255,.30); }
+.cal-d:disabled, .cal-c:disabled { color: rgba(255,255,255,.18); text-decoration: line-through; }
+.cal-d.cursor, .cal-c.cursor { background: rgba(160,199,40,.14); }
+.cal-d.hoy, .cal-c.hoy { color: var(--lime); font-weight: 700; box-shadow: inset 0 0 0 1.5px rgba(160,199,40,.75); }
+.cal-d.sel, .cal-c.sel, .cal-d.sel:hover, .cal-c.sel:hover { background: var(--lime); color: var(--navy); font-weight: 700; box-shadow: none; }
+
+.cal-pie { display: flex; justify-content: space-between; align-items: center; margin-top: .45rem; padding-top: .45rem;
+           border-top: 1px solid var(--line); }
+.cal .cal-link { padding: .35rem .6rem; border-radius: 6px; font-size: .85rem; font-weight: 700; color: var(--lime); }
+.cal .cal-link:hover { background: rgba(160,199,40,.12); }
+.cal .cal-link.suave { color: var(--muted); }
+.cal .cal-link.suave:hover { color: var(--danger-ink); background: var(--danger-bg); }
