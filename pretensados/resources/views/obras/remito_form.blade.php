@@ -42,7 +42,7 @@
     <div class="actions">
         @if ($modifica)<button class="btn">Guardar</button>@endif
         <a class="btn sec" href="{{ route('obr-remitos.index') }}">Volver</a>
-        @if ($rem && $modifica)<button class="btn danger" form="form-eliminar" onclick="return confirm('¿Confirma borrar el remito? Vuelve el stock.')">Eliminar</button>@endif
+        @if ($rem && $modifica)<button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma borrar el remito? Vuelve el stock.">Eliminar</button>@endif
     </div>
 </form>
 @if ($rem)<form id="form-eliminar" method="POST" action="{{ route('obr-remitos.destroy', $rem->IdRemito) }}">@csrf @method('DELETE')</form>@endif

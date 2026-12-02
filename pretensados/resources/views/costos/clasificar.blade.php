@@ -38,7 +38,7 @@
         </table>
     </section>
     </fieldset>
-    <div class="actions">@if ($modifica)<button class="btn" onclick="return confirm('¿Confirma que los artículos seleccionados son del tipo indicado?')">Grabar</button>@endif</div>
+    <div class="actions">@if ($modifica)<button class="btn" data-confirmar="¿Confirma que los artículos seleccionados son del tipo indicado?">Grabar</button>@endif</div>
 </form>
 @endif
 @endsection

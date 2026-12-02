@@ -57,7 +57,7 @@
         <a class="btn sec" href="{{ route('accesos.index') }}">{{ $soloLectura ? 'Volver' : 'Cancelar' }}</a>
         @if ($acceso->exists && ! $acceso->esDelSistema() && ! $soloLectura)
             <button class="btn danger" form="form-eliminar"
-                onclick="return confirm('¿Confirma la eliminación del acceso «{{ addslashes($acceso->nombre) }}»?')">Eliminar</button>
+                data-confirmar="¿Confirma la eliminación del acceso «{{ $acceso->nombre }}»?">Eliminar</button>
         @endif
     </div>
 </form>

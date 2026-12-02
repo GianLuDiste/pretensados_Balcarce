@@ -95,7 +95,7 @@
         <a class="btn sec" href="{{ $volver }}">{{ $puedeGuardar ? 'Cancelar' : 'Volver' }}</a>
         @if ($existe && $puedeGuardar && ($def['baja'] ?? true))
             <button class="btn danger" form="form-eliminar"
-                onclick="return confirm('¿Confirma el borrado de {{ $def['singular'] }} {{ addslashes($id) }}?')">Eliminar</button>
+                data-confirmar="¿Confirma el borrado de {{ $def['singular'] }} {{ $id }}?">Eliminar</button>
         @endif
     </div>
 </form>

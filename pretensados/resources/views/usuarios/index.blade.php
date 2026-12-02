@@ -40,7 +40,7 @@
                     <a href="{{ route('usuarios.edit', $u) }}">{{ $puedeModificar ? 'Editar' : 'Ver' }}</a>
                     @if ($puedeModificar && ! $u->is(auth()->user()))
                         <form method="POST" action="{{ route('usuarios.destroy', $u) }}"
-                              onsubmit="return confirm('¿Confirma la eliminación del usuario {{ $u->username }}?')">
+                              data-confirmar="¿Confirma la eliminación del usuario {{ $u->username }}?">
                             @csrf @method('DELETE')
                             <button class="btn danger" style="padding:.15rem .6rem">Eliminar</button>
                         </form>

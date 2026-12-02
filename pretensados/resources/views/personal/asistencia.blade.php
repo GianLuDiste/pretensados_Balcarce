@@ -37,6 +37,6 @@
         <p class="info">Códigos: @foreach ($codigos as $c => $t)<strong>{{ $c }}</strong> {{ $t }}@if (! $loop->last) · @endif @endforeach</p>
     </section>
     </fieldset>
-    <div class="actions">@if ($modifica)<button class="btn" @if ($domingo) onclick="return confirm('Se ha seleccionado un día DOMINGO. ¿Continúa?')" @endif>Grabar asistencia</button>@endif</div>
+    <div class="actions">@if ($modifica)<button class="btn" @if ($domingo) data-confirmar="Se ha seleccionado un día DOMINGO. ¿Continúa?" @endif>Grabar asistencia</button>@endif</div>
 </form>
 @endsection

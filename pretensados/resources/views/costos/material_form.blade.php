@@ -45,7 +45,7 @@
     <div class="actions">
         @if ($modifica)<button class="btn">Guardar</button>@endif
         <a class="btn sec" href="{{ route('cos-materiales.index') }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
-        @if ($m && $modifica)<button class="btn danger" form="form-eliminar" onclick="return confirm('¿Confirma el borrado?')">Eliminar</button>@endif
+        @if ($m && $modifica)<button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma el borrado?">Eliminar</button>@endif
     </div>
 </form>
 @if ($m)<form id="form-eliminar" method="POST" action="{{ route('cos-materiales.destroy', $m->CODIGO) }}">@csrf @method('DELETE')</form>@endif

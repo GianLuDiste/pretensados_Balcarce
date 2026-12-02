@@ -45,7 +45,7 @@
     </fieldset>
 
     <div class="actions">
-        @if ($modifica)<button class="btn" onclick="return confirm('¿Confirma los ajustes de stock?')">Grabar ajustes</button>@endif
+        @if ($modifica)<button class="btn" data-confirmar="¿Confirma los ajustes de stock?">Grabar ajustes</button>@endif
         <a class="btn sec" target="_blank" href="{{ route('pro-ajustes-stock.print') }}">Imprimir stock valorizado</a>
     </div>
 </form>

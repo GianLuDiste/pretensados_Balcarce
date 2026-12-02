@@ -43,7 +43,7 @@
     </section>
     </fieldset>
     <div class="actions">
-        @if ($modifica)<button class="btn" onclick="return confirm('¿Confirma la entrega? Se descontará del stock.')">Registrar entrega</button>@endif
+        @if ($modifica)<button class="btn" data-confirmar="¿Confirma la entrega? Se descontará del stock.">Registrar entrega</button>@endif
     </div>
 </form>
 

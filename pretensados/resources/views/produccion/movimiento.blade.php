@@ -54,7 +54,7 @@
     </section>
     </fieldset>
     <div class="actions">
-        @if ($modifica)<button class="btn" onclick="return confirm('¿Confirma el ' + (document.querySelector('[name=sentido]:checked')?.value === 'E' ? 'ingreso' : 'egreso') + '?')">Grabar movimiento</button>@endif
+        @if ($modifica)<button class="btn" id="btn-grabar-mov" data-confirmar="¿Confirma el egreso?">Grabar movimiento</button>@endif
         <a class="btn sec" href="{{ route('pro-movimientos.index') }}">Cancelar</a>
     </div>
 </form>
@@ -78,6 +78,13 @@
 
 @push('scripts')
 <script>
+// La confirmación dice "ingreso" o "egreso" según el sentido elegido
+(function () {
+    const b = document.getElementById('btn-grabar-mov');
+    const act = () => { if (b) b.dataset.confirmar = '¿Confirma el ' + (document.querySelector('[name=sentido]:checked')?.value === 'E' ? 'ingreso' : 'egreso') + '?'; };
+    document.addEventListener('change', act);
+    act();
+})();
 // Combo2_KeyPress del VB: el motivo propone el sentido; el turno solo se habilita para "Baja por rotura".
 (function () {
     const mot = document.getElementById('motivo'); if (!mot) return;

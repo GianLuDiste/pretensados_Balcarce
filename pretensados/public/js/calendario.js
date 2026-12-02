@@ -24,16 +24,58 @@
     const ico = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + p + '"/></svg>';
 
     let pop = null, input = null, vista = 'dias', cursor = null, esMes = false;
+    let elTit, elTitTxt, elTitFlecha, elDias, elGrilla, elHoy, elBorrar, botonesDias, botonesGrilla, repetir = null;
 
+    // Todo el calendario se arma UNA vez; después solo se actualizan textos y clases (ver dibujar()).
     function crear() {
         pop = document.createElement('div');
         pop.className = 'cal';
         pop.setAttribute('role', 'dialog');
         pop.setAttribute('aria-label', 'Elegir fecha');
         pop.hidden = true;
+        pop.innerHTML =
+            '<div class="cal-cab">' +
+                '<button type="button" class="cal-nav" data-nav="-1" aria-label="Anterior">' + ico('M15 18l-6-6 6-6') + '</button>' +
+                '<button type="button" class="cal-tit" data-subir><span></span>' + ico('M6 9l6 6 6-6') + '</button>' +
+                '<button type="button" class="cal-nav" data-nav="1" aria-label="Siguiente">' + ico('M9 6l6 6-6 6') + '</button>' +
+            '</div>' +
+            '<div class="cal-vista-dias"><div class="cal-sem">' + DIAS.map(d => '<span>' + d + '</span>').join('') + '</div>' +
+                '<div class="cal-dias">' + '<button type="button" class="cal-d"></button>'.repeat(42) + '</div></div>' +
+            '<div class="cal-grilla">' + '<button type="button" class="cal-c"></button>'.repeat(12) + '</div>' +
+            '<div class="cal-pie"><button type="button" class="cal-link" data-hoy></button>' +
+                '<button type="button" class="cal-link suave" data-borrar>Borrar</button></div>';
+        elTit = pop.querySelector('.cal-tit');
+        elTitTxt = elTit.querySelector('span');
+        elTitFlecha = elTit.querySelector('svg');
+        elDias = pop.querySelector('.cal-vista-dias');
+        elGrilla = pop.querySelector('.cal-grilla');
+        elHoy = pop.querySelector('[data-hoy]');
+        elBorrar = pop.querySelector('[data-borrar]');
+        botonesDias = [...pop.querySelectorAll('.cal-d')];
+        botonesGrilla = [...pop.querySelectorAll('.cal-c')];
         document.body.appendChild(pop);
         pop.addEventListener('mousedown', e => e.preventDefault());   // el foco queda en el input
         pop.addEventListener('click', onClickPop);
+
+        // Flechas: cada apretada cuenta en el momento (pointerdown); dejándola apretada sigue avanzando mes a mes
+        pop.addEventListener('pointerdown', e => {
+            const b = e.target.closest('[data-nav]');
+            if (!b || e.button !== 0) return;
+            e.preventDefault();
+            const n = +b.dataset.nav;
+            navegar(n);
+            pararRepeticion();
+            repetir = setTimeout(function seguir() { navegar(n); repetir = setTimeout(seguir, 140); }, 450);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => pop.addEventListener(ev, pararRepeticion));
+        pop.addEventListener('pointerout', e => { if (e.target.closest('[data-nav]')) pararRepeticion(); });   // se fue de la flecha
+    }
+    function pararRepeticion() { if (repetir) { clearTimeout(repetir); repetir = null; } }
+
+    function navegar(n) {
+        if (!input) return;
+        cursor = vista === 'dias' ? sumarMeses(cursor, n) : new Date(cursor.getFullYear() + n * (vista === 'meses' ? 1 : 12), cursor.getMonth(), 1);
+        render();
     }
 
     // ---------- límites (min / max) ----------
@@ -49,64 +91,67 @@
     }
 
     // ---------- dibujo ----------
-    function render() {
+    // Los botones (42 días, 12 meses/años) se crean una sola vez y en cada cambio solo se actualiza lo que cambió:
+    // dibujar es tan barato que se hace en el mismo clic, y el mes que se ve siempre acompaña al clic.
+    function render() { if (input) dibujar(); }
+    const renderYa = render;
+    function poner(b, txt, cls, dis) {   // toca el DOM solo si algo cambió
+        if (b.textContent !== txt) b.textContent = txt;
+        if (b.className !== cls) b.className = cls;
+        if (b.disabled !== dis) b.disabled = dis;
+    }
+
+    function dibujar() {
         const sel = leer(input.value), hoy = new Date();
         const y = cursor.getFullYear(), m = cursor.getMonth();
-        let titulo, cuerpo = '';
+        let titulo;
+        elDias.hidden = vista !== 'dias';
+        elGrilla.hidden = vista === 'dias';
 
         if (vista === 'dias') {
             titulo = MESES[m] + ' ' + y;
-            cuerpo += '<div class="cal-sem">' + DIAS.map(d => '<span>' + d + '</span>').join('') + '</div><div class="cal-dias" role="grid">';
-            const primero = new Date(y, m, 1), corrimiento = (primero.getDay() + 6) % 7;   // semana desde el lunes
-            for (let i = 0; i < 42; i++) {
-                const d = new Date(y, m, 1 - corrimiento + i), cls = ['cal-d'];
-                if (d.getMonth() !== m) cls.push('fuera');
-                if (mismoDia(d, hoy)) cls.push('hoy');
-                if (mismoDia(d, sel)) cls.push('sel');
-                if (mismoDia(d, cursor)) cls.push('cursor');
-                const dis = fueraDeRango(d, 'dia');
-                cuerpo += '<button type="button" class="' + cls.join(' ') + '" data-v="' + aIso(d) + '"' + (dis ? ' disabled' : '') +
-                          ' aria-label="' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear() + '"' +
-                          (mismoDia(d, sel) ? ' aria-selected="true"' : '') + '>' + d.getDate() + '</button>';
-            }
-            cuerpo += '</div>';
+            const corrimiento = (new Date(y, m, 1).getDay() + 6) % 7;   // semana desde el lunes
+            botonesDias.forEach((b, i) => {
+                const d = new Date(y, m, 1 - corrimiento + i);
+                let cls = 'cal-d';
+                if (d.getMonth() !== m) cls += ' fuera';
+                if (mismoDia(d, hoy)) cls += ' hoy';
+                if (mismoDia(d, sel)) cls += ' sel';
+                if (mismoDia(d, cursor)) cls += ' cursor';
+                poner(b, String(d.getDate()), cls, !!fueraDeRango(d, 'dia'));
+                b.dataset.v = aIso(d);
+            });
         } else if (vista === 'meses') {
             titulo = String(y);
-            cuerpo += '<div class="cal-grilla">';
-            MESES_C.forEach((nom, i) => {
-                const d = new Date(y, i, 1), cls = ['cal-c'];
-                if (y === hoy.getFullYear() && i === hoy.getMonth()) cls.push('hoy');
-                if (sel && y === sel.getFullYear() && i === sel.getMonth()) cls.push('sel');
-                if (i === m) cls.push('cursor');
-                cuerpo += '<button type="button" class="' + cls.join(' ') + '" data-mes="' + i + '"' + (fueraDeRango(d, 'mes') ? ' disabled' : '') + '>' + nom + '</button>';
+            botonesGrilla.forEach((b, i) => {
+                let cls = 'cal-c';
+                if (y === hoy.getFullYear() && i === hoy.getMonth()) cls += ' hoy';
+                if (sel && y === sel.getFullYear() && i === sel.getMonth()) cls += ' sel';
+                if (i === m) cls += ' cursor';
+                poner(b, MESES_C[i], cls, !!fueraDeRango(new Date(y, i, 1), 'mes'));
+                b.dataset.tipo = 'mes';
+                b.dataset.n = i;
             });
-            cuerpo += '</div>';
         } else {
             const desde = y - (y % 12);
             titulo = desde + ' – ' + (desde + 11);
-            cuerpo += '<div class="cal-grilla">';
-            for (let a = desde; a < desde + 12; a++) {
-                const cls = ['cal-c'];
-                if (a === hoy.getFullYear()) cls.push('hoy');
-                if (sel && a === sel.getFullYear()) cls.push('sel');
-                if (a === y) cls.push('cursor');
-                cuerpo += '<button type="button" class="' + cls.join(' ') + '" data-anio="' + a + '"' + (fueraDeRango(new Date(a, 0, 1), 'anio') ? ' disabled' : '') + '>' + a + '</button>';
-            }
-            cuerpo += '</div>';
+            botonesGrilla.forEach((b, i) => {
+                const a = desde + i;
+                let cls = 'cal-c';
+                if (a === hoy.getFullYear()) cls += ' hoy';
+                if (sel && a === sel.getFullYear()) cls += ' sel';
+                if (a === y) cls += ' cursor';
+                poner(b, String(a), cls, !!fueraDeRango(new Date(a, 0, 1), 'anio'));
+                b.dataset.tipo = 'anio';
+                b.dataset.n = a;
+            });
         }
 
-        const puedeBorrar = !input.required && input.value;
-        pop.innerHTML =
-            '<div class="cal-cab">' +
-                '<button type="button" class="cal-nav" data-nav="-1" aria-label="Anterior">' + ico('M15 18l-6-6 6-6') + '</button>' +
-                '<button type="button" class="cal-tit" data-subir' + (vista === 'anios' ? ' disabled' : '') + '>' + titulo +
-                    (vista !== 'anios' ? ico('M6 9l6 6 6-6') : '') + '</button>' +
-                '<button type="button" class="cal-nav" data-nav="1" aria-label="Siguiente">' + ico('M9 6l6 6-6 6') + '</button>' +
-            '</div>' + cuerpo +
-            '<div class="cal-pie">' +
-                '<button type="button" class="cal-link" data-hoy>' + (esMes ? 'Este mes' : 'Hoy') + '</button>' +
-                (puedeBorrar ? '<button type="button" class="cal-link suave" data-borrar>Borrar</button>' : '') +
-            '</div>';
+        if (elTitTxt.textContent !== titulo) elTitTxt.textContent = titulo;
+        elTit.disabled = vista === 'anios';
+        elTitFlecha.style.display = vista === 'anios' ? 'none' : '';
+        elHoy.textContent = esMes ? 'Este mes' : 'Hoy';
+        elBorrar.hidden = !!input.required || !input.value;
     }
 
     // ---------- abrir / cerrar ----------
@@ -117,7 +162,7 @@
         esMes = el.type === 'month';
         vista = esMes ? 'meses' : 'dias';
         cursor = leer(el.value) || (function () { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), h.getDate()); })();
-        render();
+        renderYa();   // al abrir, dibujado ya (para medir su tamaño y ubicarlo)
         pop.hidden = false;
         posicionar();
         requestAnimationFrame(() => pop.classList.add('abierto'));
@@ -125,6 +170,7 @@
     }
     function cerrar() {
         if (!pop || pop.hidden) return;
+        pararRepeticion();
         pop.hidden = true;
         pop.classList.remove('abierto');
         input && input.setAttribute('aria-expanded', 'false');
@@ -154,16 +200,17 @@
         if (!b || b.disabled) return;
         if (b.dataset.v) return elegir(b.dataset.v);
         if (b.dataset.nav) {
-            const n = +b.dataset.nav;
-            cursor = vista === 'dias' ? sumarMeses(cursor, n) : new Date(cursor.getFullYear() + n * (vista === 'meses' ? 1 : 12), cursor.getMonth(), 1);
+            // Con el mouse ya se movió en el pointerdown; acá solo cuenta una activación sin mouse (e.detail === 0)
+            if (e.detail === 0) navegar(+b.dataset.nav);
+            return;
         } else if ('subir' in b.dataset) {
             vista = vista === 'dias' ? 'meses' : 'anios';
-        } else if (b.dataset.mes !== undefined) {
-            cursor = new Date(cursor.getFullYear(), +b.dataset.mes, 1);
+        } else if (b.dataset.tipo === 'mes') {
+            cursor = new Date(cursor.getFullYear(), +b.dataset.n, 1);
             if (esMes) return elegir(aIsoMes(cursor));
             vista = 'dias';
-        } else if (b.dataset.anio !== undefined) {
-            cursor = new Date(+b.dataset.anio, cursor.getMonth(), 1);
+        } else if (b.dataset.tipo === 'anio') {
+            cursor = new Date(+b.dataset.n, cursor.getMonth(), 1);
             vista = 'meses';
         } else if ('hoy' in b.dataset) {
             const h = new Date();

@@ -69,7 +69,7 @@
         <a class="btn sec" href="{{ $volver }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
         @if ($oc->IdOC)
             <a class="btn sec" target="_blank" href="{{ route('cmp-oc.print', $oc->IdOC) }}">Imprimir</a>
-            @if ($modifica)<button class="btn danger" form="form-eliminar" onclick="return confirm('¿Confirma borrar la OC {{ $oc->NroCbte }}?')">Eliminar</button>@endif
+            @if ($modifica)<button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma borrar la OC {{ $oc->NroCbte }}?">Eliminar</button>@endif
         @endif
     </div>
 </form>

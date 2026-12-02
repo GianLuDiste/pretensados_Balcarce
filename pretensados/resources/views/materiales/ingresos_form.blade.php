@@ -56,7 +56,7 @@
         @if ($modifica)<button class="btn">Guardar</button>@endif
         <a class="btn sec" href="{{ $volver }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
         @if ($rem && $modifica)
-            <button class="btn danger" form="form-eliminar" onclick="return confirm('¿Confirma borrar el remito Nº {{ $rem->NUMERO ?: $nro }}? Se descontará del stock.')">Eliminar</button>
+            <button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma borrar el remito Nº {{ $rem->NUMERO ?: $nro }}? Se descontará del stock.">Eliminar</button>
         @endif
     </div>
 </form>

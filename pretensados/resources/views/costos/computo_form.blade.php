@@ -73,7 +73,7 @@
     <div class="actions" style="margin-top:1rem">
         <button class="btn sec" name="accion" value="calcular">Calcular totales</button>
         @if ($modifica)
-            <button class="btn sec" name="accion" value="copiar" onclick="return confirm('¿Confirma traer los datos del cómputo base al último?')">Copiar base → último</button>
+            <button class="btn sec" name="accion" value="copiar" data-confirmar="¿Confirma traer los datos del cómputo base al último?">Copiar base → último</button>
             <button class="btn sec" name="accion" value="recalcular">Recalcular último con fórmulas</button>
             <button class="btn" name="accion" value="guardar">Guardar</button>
         @endif

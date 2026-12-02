@@ -47,7 +47,7 @@
     </section>
     </fieldset>
     <div class="actions">
-        @if ($modifica)<button class="btn" onclick="return confirm('¿Confirma la producción del día?')">Grabar producción</button>@endif
+        @if ($modifica)<button class="btn" data-confirmar="¿Confirma la producción del día?">Grabar producción</button>@endif
         <span class="info" id="total-dia"></span>
     </div>
 </form>

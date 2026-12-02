@@ -176,7 +176,7 @@
             @endif
             @if ($modifica)
                 <button class="btn danger" form="form-eliminar"
-                    onclick="return confirm('¿Confirma la eliminación de la cotización {{ $nro }}/{{ $ver }}?')">Eliminar</button>
+                    data-confirmar="¿Confirma la eliminación de la cotización {{ $nro }}/{{ $ver }}?">Eliminar</button>
             @endif
         @endif
     </div>

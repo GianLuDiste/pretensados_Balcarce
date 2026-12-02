@@ -103,7 +103,7 @@
         <a class="btn sec" href="{{ $volver }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
         @if ($rem)
             <a class="btn sec" target="_blank" href="{{ route('ped-remitos.print', $nro) }}">{{ $rem->NUMERO ? 'Imprimir' : 'Asignar número e imprimir' }}</a>
-            @if ($modifica)<button class="btn danger" form="form-eliminar" onclick="return confirm('¿Confirma borrar el remito? Se devolverá el stock y lo entregado de las OC.')">Eliminar</button>@endif
+            @if ($modifica)<button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma borrar el remito? Se devolverá el stock y lo entregado de las OC.">Eliminar</button>@endif
         @endif
     </div>
 </form>

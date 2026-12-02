@@ -333,9 +333,11 @@ input:is([type=date], [type=month]):is(:disabled, [readonly]) { cursor: default;
        box-shadow: 0 18px 44px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.25);
        opacity: 0; transform: translateY(-4px); transition: opacity .12s ease, transform .12s ease; }
 .cal.abierto { opacity: 1; transform: none; }
+.cal { contain: layout style; }            /* sus cambios no hacen recalcular el resto de la página */
+.cal [hidden] { display: none !important; }
 .cal button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .cal button:disabled { cursor: default; }
-.cal svg { width: 18px; height: 18px; }
+.cal svg { width: 18px; height: 18px; pointer-events: none; }   /* el clic siempre cae en el botón, no en el dibujo */
 
 .cal-cab { display: flex; align-items: center; gap: .25rem; margin-bottom: .45rem; }
 .cal-nav { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; color: var(--soft); }
@@ -351,7 +353,7 @@ input:is([type=date], [type=month]):is(:disabled, [readonly]) { cursor: default;
                 color: var(--muted); padding: .25rem 0 .35rem; }
 .cal-sem span:nth-child(n+6) { color: rgba(160,199,40,.75); }   /* sábado y domingo */
 
-.cal-d, .cal-c { position: relative; border-radius: 8px; font-variant-numeric: tabular-nums; font-weight: 500; transition: background .1s; }
+.cal-d, .cal-c { position: relative; border-radius: 8px; font-variant-numeric: tabular-nums; font-weight: 500; }
 .cal-d { height: 36px; font-size: .9rem; }
 .cal-grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: .2rem 0 .3rem; }
 .cal-c { height: 50px; font-size: .92rem; }
@@ -368,3 +370,43 @@ input:is([type=date], [type=month]):is(:disabled, [readonly]) { cursor: default;
 .cal .cal-link:hover { background: rgba(160,199,40,.12); }
 .cal .cal-link.suave { color: var(--muted); }
 .cal .cal-link.suave:hover { color: var(--danger-ink); background: var(--danger-bg); }
+
+/* Texto informativo en un solo renglón (el completo queda en el title) */
+.una-linea { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.min0 { min-width: 0; }   /* celda de grilla que no se estira con texto largo (p. ej. con .una-linea adentro) */
+
+/* Grilla de renglones de la OC de clientes: columnas de ancho fijo para que no "salte" al escribir */
+table.grilla-oc { table-layout: fixed; min-width: 68rem; }
+.grilla-oc .c-destino { width: 10rem; }
+.grilla-oc .c-fecha { width: 10.5rem; }
+.grilla-oc .c-cant { width: 7rem; }
+.grilla-oc .c-precio { width: 9rem; }
+.grilla-oc .c-total { width: 9rem; }
+.grilla-oc .c-ent { width: 6.5rem; }
+.grilla-oc .c-quitar { width: 3rem; }
+.grilla-oc th { text-align: center; }
+.grilla-oc td { padding-left: .4rem; padding-right: .4rem; }
+.grilla-oc td.num { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grilla-oc input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.grilla-oc input[type=number]::-webkit-inner-spin-button,
+.grilla-oc input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ============================ CONFIRMACIÓN (js/confirmar.js) ============================ */
+dialog.confirmar { width: min(440px, calc(100vw - 2rem)); padding: 0; color: var(--text); font-family: var(--font);
+                   background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--lime); border-radius: 12px;
+                   box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+dialog.confirmar.peligro { border-top-color: var(--danger-ink); }
+dialog.confirmar::backdrop { background: rgba(10,14,28,.6); backdrop-filter: blur(2px); }
+dialog.confirmar[open] { animation: conf-in .14s ease-out; }
+@keyframes conf-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.conf-cuerpo { display: flex; gap: .9rem; padding: 1.3rem 1.3rem 1rem; }
+.conf-ico { flex: 0 0 40px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
+            color: var(--lime); background: rgba(160,199,40,.14); }
+.peligro .conf-ico { color: var(--danger-ink); background: var(--danger-bg); }
+.conf-ico svg { width: 22px; height: 22px; }
+.conf-titulo { margin: .1rem 0 .3rem; font-size: 1.05rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); }
+.conf-msg { margin: 0; color: var(--soft); font-size: .93rem; line-height: 1.5; white-space: pre-line; }
+.conf-pie { display: flex; justify-content: flex-end; gap: .5rem; padding: .85rem 1.3rem; background: rgba(30,39,64,.45);
+            border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+.btn.peligro-lleno { background: #E05A5A; border-color: #E05A5A; color: #fff; }
+.btn.peligro-lleno:hover { background: #EA6E6E; border-color: #EA6E6E; }

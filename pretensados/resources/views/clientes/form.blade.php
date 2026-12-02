@@ -81,7 +81,7 @@
         <a class="btn sec" href="{{ $volver }}">{{ $puedeGuardar ? 'Cancelar' : 'Volver' }}</a>
         @if ($editar && $puedeGuardar)
             <button class="btn danger" form="form-eliminar"
-                onclick="return confirm('¿Confirma el borrado del cliente {{ $cliente->CODIGO }} - {{ addslashes($cliente->razon_social) }}?')">Eliminar</button>
+                data-confirmar="¿Confirma el borrado del cliente {{ $cliente->CODIGO }} - {{ $cliente->razon_social }}?">Eliminar</button>
         @endif
     </div>
 </form>

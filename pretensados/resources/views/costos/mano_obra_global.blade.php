@@ -11,7 +11,7 @@
         @csrf
         <fieldset class="plano" @disabled(! $modifica) style="display:contents">
         <div><label for="valor">Valor de la hora de mano de obra</label><input id="valor" type="number" step="any" min="0" name="valor" value="{{ old('valor') }}" required></div>
-        <div class="actions">@if ($modifica)<button class="btn" onclick="return confirm('¿Confirma el valor de la mano de obra para TODOS los accesorios?')">Aplicar a todos los accesorios</button>@endif</div>
+        <div class="actions">@if ($modifica)<button class="btn" data-confirmar="¿Confirma el valor de la mano de obra para TODOS los accesorios?">Aplicar a todos los accesorios</button>@endif</div>
         </fieldset>
     </form>
 </section>

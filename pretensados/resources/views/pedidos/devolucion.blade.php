@@ -34,7 +34,7 @@
         </table>
     </section>
     </fieldset>
-    <div class="actions">@if ($modifica && $items->isNotEmpty())<button class="btn" onclick="return confirm('¿Confirma la devolución? Los artículos vuelven al stock.')">Registrar devolución</button>@endif</div>
+    <div class="actions">@if ($modifica && $items->isNotEmpty())<button class="btn" data-confirmar="¿Confirma la devolución? Los artículos vuelven al stock.">Registrar devolución</button>@endif</div>
 </form>
 @endif
 @endsection

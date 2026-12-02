@@ -178,7 +178,7 @@ class OrdenCompraController extends Controller
             'items.*.id'         => ['nullable', 'integer'],
             'items.*.articulo'   => ['required', 'integer', Rule::exists('articulos', 'CODIGO')],
             'items.*.destino'    => ['nullable', 'integer', Rule::exists('ciudades', 'CODIGO')],
-            'items.*.fecha'      => ['required', 'date'],
+            'items.*.fecha'      => ['nullable', 'date'],   // como la fecha de entrega de la cabecera, es opcional
             'items.*.cantidad'   => ['required', 'integer', 'min:1'],
             'items.*.precio'     => ['required', 'numeric', 'min:0'],
         ], ['items.required' => 'No hay artículos cargados.'], [
@@ -188,13 +188,18 @@ class OrdenCompraController extends Controller
 
         // ValidoItem del VB: no se puede pedir menos de lo ya entregado ni quitar renglones con entregas
         if ($nro) {
-            $ent = DB::table('oc vtos')->where('NRO-OC', $nro)->pluck('CANT-ENT', 'ID');
+            $entregados = DB::table('oc vtos as v')->leftJoin('articulos as a', 'a.CODIGO', '=', 'v.ARTICULO')
+                ->where('v.NRO-OC', $nro)->where('v.CANT-ENT', '>', 0)->get(['v.ID', 'v.CANT-ENT', 'a.IDENTIFICACION']);
             $enviados = collect($d['items'])->keyBy(fn ($i) => (int) ($i['id'] ?? 0));
             $errores = [];
-            foreach ($ent as $id => $e) {
-                if ($e <= 0) continue;
-                if (! isset($enviados[$id])) $errores[] = "Un renglón con {$e} unidades entregadas no puede quitarse.";
-                elseif ((int) $enviados[$id]['cantidad'] < $e) $errores[] = "La cantidad de un renglón no puede ser menor a lo entregado ({$e}).";
+            foreach ($entregados as $fila) {
+                $e = 0 + $fila->{'CANT-ENT'};
+                $art = $fila->IDENTIFICACION ?? 'sin código';
+                if (! isset($enviados[$fila->ID])) {
+                    $errores[] = "El artículo {$art} ya tiene {$e} unidades entregadas: no se puede quitar de la orden.";
+                } elseif ((int) $enviados[$fila->ID]['cantidad'] < $e) {
+                    $errores[] = "Artículo {$art}: la cantidad no puede ser menor que lo entregado. Ya se entregaron {$e} unidades, así que tiene que ser {$e} o más.";
+                }
             }
             if ($errores) throw \Illuminate\Validation\ValidationException::withMessages(['items' => $errores]);
         }

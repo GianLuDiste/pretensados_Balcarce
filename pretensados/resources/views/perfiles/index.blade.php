@@ -24,7 +24,7 @@
                     <a href="{{ route('perfiles.edit', $p) }}">{{ $puedeModificar ? 'Editar' : 'Ver' }}</a>
                     @if ($puedeModificar && ! $p->es_admin)
                         <form method="POST" action="{{ route('perfiles.destroy', $p) }}"
-                              onsubmit="return confirm('¿Confirma la eliminación del perfil «{{ addslashes($p->nombre) }}»?{{ $p->usuarios_count ? ' Se quitará a ' . $p->usuarios_count . ' usuario(s).' : '' }}')">
+                              data-confirmar="¿Confirma la eliminación del perfil «{{ $p->nombre }}»?{{ $p->usuarios_count ? ' Se quitará a ' . $p->usuarios_count . ' usuario(s).' : '' }}">
                             @csrf @method('DELETE')
                             <button class="btn danger" style="padding:.15rem .6rem">Eliminar</button>
                         </form>

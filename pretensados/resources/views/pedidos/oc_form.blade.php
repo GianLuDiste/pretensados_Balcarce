@@ -33,7 +33,7 @@
     <section class="panel">
         <h2>Datos de la OC</h2>
         <div class="grid">
-            <div class="span2"><label for="cliente">Cliente</label>
+            <div class="span2 min0"><label for="cliente">Cliente</label>
                 <select id="cliente" name="cliente" required>
                     <option value="">Elegí un cliente</option>
                     @foreach ($clientes as $c)
@@ -41,7 +41,7 @@
                             @selected($v('cliente', 'CLIENTE') == $c->CODIGO)>{{ $c->{'RAZON-SOCIAL'} }}</option>
                     @endforeach
                 </select>
-                <p class="info" id="cli-info" style="margin:.25rem 0 0"></p></div>
+                <p class="info una-linea" id="cli-info" style="margin:.25rem 0 0"></p></div>
             <div><label for="numero">Nº de OC del cliente</label><input id="numero" name="numero" maxlength="50" value="{{ $v('numero', 'NUMERO') }}" required @if (! $nro) autofocus @endif></div>
             <div><label for="fecha">Fecha de la OC</label><input id="fecha" type="date" name="fecha" value="{{ $v('fecha', 'FECHA') ? substr($v('fecha', 'FECHA'), 0, 10) : now()->toDateString() }}" required></div>
             <div><label for="fecha_entrega">Fecha de entrega</label><input id="fecha_entrega" type="date" name="fecha_entrega" value="{{ $v('fecha_entrega', 'FEC-ENT') ? substr($v('fecha_entrega', 'FEC-ENT'), 0, 10) : '' }}"></div>
@@ -61,8 +61,9 @@
     <section class="panel scroll">
         <h2>Artículos solicitados</h2>
         <p class="info" style="margin-top:0">Cada renglón tiene su destino y fecha de entrega. Lo entregado se actualiza con los remitos.</p>
-        <table id="items" data-items>
-            <thead><tr><th>Artículo</th><th>Destino</th><th>Fecha entrega</th><th class="num">Cantidad</th><th class="num">Precio unit.</th><th class="num">Total</th><th class="num">Entregado</th><th><span class="sr-only">Quitar</span></th></tr></thead>
+        <table id="items" class="grilla-oc" data-items>
+            <colgroup><col><col class="c-destino"><col class="c-fecha"><col class="c-cant"><col class="c-precio"><col class="c-total"><col class="c-ent"><col class="c-quitar"></colgroup>
+            <thead><tr><th>Artículo</th><th>Destino</th><th>Fecha entrega</th><th>Cantidad</th><th>Precio unit.</th><th>Total</th><th>Entregado</th><th><span class="sr-only">Quitar</span></th></tr></thead>
             <tbody>
             @foreach ($filas as $i => $f)
                 @include('pedidos._oc_fila', ['i' => $i, 'f' => $f])
@@ -79,7 +80,7 @@
         @if ($modifica)<button class="btn">Guardar</button>@endif
         <a class="btn sec" href="{{ $volver }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
         @if ($nro && $modifica && $oc->ESTADO === 'P')
-            <button class="btn danger" form="form-eliminar" onclick="return confirm('¿Confirma borrar la orden {{ $oc->NUMERO }}?')">Eliminar</button>
+            <button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma borrar la orden {{ $oc->NUMERO }}?">Eliminar</button>
         @endif
     </div>
 </form>
@@ -90,7 +91,7 @@
 <script>
 (function () {
     const s = document.getElementById('cliente'), p = document.getElementById('cli-info');
-    const ver = () => { p.textContent = s.selectedOptions[0]?.dataset.info || ''; };
+    const ver = () => { p.textContent = p.title = s.selectedOptions[0]?.dataset.info || ''; };
     s.addEventListener('change', ver); ver();
     // Renglones nuevos: proponen la localidad del cliente y la fecha de entrega de la OC
     document.querySelector('[data-agregar="#items"]')?.addEventListener('click', () => setTimeout(() => {
@@ -100,6 +101,15 @@
         if (f && !f.value) f.value = document.getElementById('fecha_entrega').value;
     }));
     if (!document.querySelector('#items tbody tr')) document.querySelector('[data-agregar="#items"]')?.click();
+    // Cantidad menor a lo entregado: mensaje propio en lugar del genérico del navegador
+    const tabla = document.getElementById('items');
+    tabla.addEventListener('invalid', e => {
+        const c = e.target, ent = +(c.dataset.entregado || 0);
+        if (c.matches('[data-cant]') && ent > 0 && c.validity.rangeUnderflow) {
+            c.setCustomValidity('No puede ser menor que lo entregado. Ya se entregaron ' + ent + ' unidades, así que tiene que ser ' + ent + ' o más.');
+        }
+    }, true);
+    tabla.addEventListener('input', e => { if (e.target.matches('[data-cant]')) e.target.setCustomValidity(''); });
 })();
 </script>
 @endpush

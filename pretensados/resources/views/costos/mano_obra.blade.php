@@ -20,6 +20,6 @@
         </table>
     </section>
     </fieldset>
-    <div class="actions">@if ($modifica)<button class="btn" onclick="return confirm('¿Confirma la actualización de los costos?')">Guardar</button>@endif</div>
+    <div class="actions">@if ($modifica)<button class="btn" data-confirmar="¿Confirma la actualización de los costos?">Guardar</button>@endif</div>
 </form>
 @endsection

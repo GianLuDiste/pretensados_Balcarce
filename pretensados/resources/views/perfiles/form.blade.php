@@ -107,7 +107,7 @@
         <a class="btn sec" href="{{ route('perfiles.index') }}">{{ $soloLectura ? 'Volver' : 'Cancelar' }}</a>
         @if ($perfil->exists && ! $perfil->es_admin && ! $soloLectura)
             <button class="btn danger" form="form-eliminar"
-                onclick="return confirm('¿Confirma la eliminación del perfil «{{ addslashes($perfil->nombre) }}»?')">Eliminar</button>
+                data-confirmar="¿Confirma la eliminación del perfil «{{ $perfil->nombre }}»?">Eliminar</button>
         @endif
     </div>
 </form>

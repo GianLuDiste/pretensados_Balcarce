@@ -49,7 +49,7 @@
     </fieldset>
 
     <div class="actions">
-        @if ($modifica)<button class="btn" onclick="return !this.form.activa[1].checked || confirm('¿Confirma la lista como activa?')">Guardar</button>@endif
+        @if ($modifica)<button class="btn" data-confirmar="¿Confirma la lista como activa?" data-confirmar-si="input[type=checkbox][name=activa]:checked">Guardar</button>@endif
         <a class="btn sec" href="{{ route('pro-costos.index') }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
         @if ($existe)<a class="btn sec" target="_blank" href="{{ route('pro-costos.print', $lista->CODIGO) }}">Imprimir</a>@endif
     </div>
