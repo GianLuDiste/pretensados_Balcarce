@@ -74,6 +74,16 @@
                 <input id="email" name="email" maxlength="50" value="{{ $v('email', 'E-MAIL') }}"></div>
         </div>
     </section>
+
+    <section class="panel">
+        <h2>Estado</h2>
+        <div class="grid">
+            <div><label for="estado">Estado del cliente</label>
+                <select id="estado" name="estado" required>
+                    @foreach ($estados as $k => $e)<option value="{{ $k }}" @selected(old('estado', $cliente->estado) === $k)>{{ $e }}</option>@endforeach
+                </select></div>
+        </div>
+    </section>
     </fieldset>
 
     <div class="actions">
@@ -81,7 +91,7 @@
         <a class="btn sec" href="{{ $volver }}">{{ $puedeGuardar ? 'Cancelar' : 'Volver' }}</a>
         @if ($editar && $puedeGuardar)
             <button class="btn danger" form="form-eliminar"
-                data-confirmar="¿Confirma el borrado del cliente {{ $cliente->CODIGO }} - {{ $cliente->razon_social }}?">Eliminar</button>
+                data-confirmar="¿Confirma el borrado del cliente {{ $cliente->CODIGO }} - {{ $cliente->razon_social }}{{ trim((string) $cliente->CUIT) !== '' ? ' (CUIT ' . trim($cliente->CUIT) . ')' : '' }}?">Eliminar</button>
         @endif
     </div>
 </form>

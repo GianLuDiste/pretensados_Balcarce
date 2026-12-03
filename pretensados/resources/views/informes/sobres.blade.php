@@ -11,12 +11,14 @@
         .rem img { height: 13mm; display: block; margin-bottom: 1mm; }
         .dest { position: absolute; top: 52mm; left: 100mm; width: 110mm; }
         .dest strong { font-size: 14pt; }
-        .noprint { padding: 1rem; font: 14px Arial, sans-serif; }
-        @media print { .noprint { display: none; } }
     </style>
+    @include('layouts._print-estilos')
 </head>
 <body>
-<p class="noprint">{{ $resultado->filas->count() }} sobres · <button onclick="window.print()">Imprimir</button> (elegí tamaño de papel «Sobre DL» o 220 × 110 mm, sin márgenes)</p>
+<div class="noprint">
+    <button class="btn" onclick="window.print()">Imprimir</button>
+    <span class="nota">{{ $resultado->filas->count() }} sobres · elegí tamaño de papel «Sobre DL» o 220 × 110 mm, sin márgenes</span>
+</div>
 @php($emp = config('empresa'))
 @foreach ($resultado->filas as $d)
     <div class="sobre">

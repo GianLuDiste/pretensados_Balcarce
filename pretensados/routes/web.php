@@ -5,7 +5,6 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CotizacionController;
-use App\Http\Controllers\EstadoClienteController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\ObraController;
 use App\Http\Controllers\Compras\OrdenCompraProveedorController;
@@ -77,6 +76,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/nuevo',        [ClienteController::class, 'create'])->name('create')->middleware('acceso:clientes,M');
             Route::post('/',            [ClienteController::class, 'store'])->name('store')->middleware('acceso:clientes,M');
             Route::get('/imprimir',     [ClienteController::class, 'imprimir'])->name('print');
+            Route::get('/csv',          [ClienteController::class, 'csv'])->name('csv');
             Route::get('/{cliente}',    [ClienteController::class, 'edit'])->name('edit');
             Route::put('/{cliente}',    [ClienteController::class, 'update'])->name('update')->middleware('acceso:clientes,M');
             Route::delete('/{cliente}', [ClienteController::class, 'destroy'])->name('destroy')->middleware('acceso:clientes,M');
@@ -264,12 +264,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/{nro}',    [ObraController::class, 'remito'])->name('edit');
         Route::put('/{nro}',    [ObraController::class, 'grabarRemito'])->name('update')->middleware('acceso:obr-remitos,M');
         Route::delete('/{nro}', [ObraController::class, 'borrarRemito'])->name('destroy')->middleware('acceso:obr-remitos,M');
-    });
-
-    // ---------- Clientes: cambio de estado ----------
-    Route::prefix('clientes-estado')->name('fac-clientes-estado.')->whereNumber('cliente')->middleware('acceso:fac-clientes-estado')->group(function () {
-        Route::get('/',          [EstadoClienteController::class, 'index'])->name('index');
-        Route::put('/{cliente}', [EstadoClienteController::class, 'update'])->name('update')->middleware('acceso:fac-clientes-estado,M');
     });
 
     // ---------- Seguridad: usuarios, perfiles y accesos ----------

@@ -90,9 +90,7 @@ class Catalogo
             ]],
 
             'clientes' => ['nombre' => 'Clientes', 'items' => [
-                ['clientes',            'Clientes',                     'abm',      'clientes.frm',   'Consulta, alta, modificación, baja e impresión de clientes.'],
-                ['fac-clientes-estado', 'Cambio de estado de clientes', 'proceso',  'StCltes.frm',    'Estado de los clientes (normal, moroso, etc.).'],
-                ['fac-clientes-listado','Listado de clientes',          'informe',  'InfCltes.frm',   'Listado imprimible de clientes.', 'Informes'],
+                ['clientes',            'Clientes',                     'abm',      'clientes.frm, StCltes.frm, InfCltes.frm', 'Consulta, alta, modificación, cambio de estado, baja e impresión de clientes.'],
             ]],
 
             'facturacion' => ['nombre' => 'Facturación', 'items' => [

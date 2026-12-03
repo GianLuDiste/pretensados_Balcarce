@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
@@ -13,16 +13,18 @@
         thead { display:table-header-group; }
         tr { page-break-inside:avoid; }
         .r { text-align:right; }
-        .noprint { margin-bottom:1rem; }
+        :root { --margen-x: 1.2cm; --margen-y: 1.2cm; }   /* barra de acciones a todo el ancho (css/print.css) */
         @page { size: A4 landscape; }
-        @media print { .noprint { display:none; } body { margin:0; } }
+        @media print { body { margin:0; } }
     </style>
+    @include('layouts._print-estilos')
 </head>
 <body>
-<p class="noprint">
-    <button onclick="window.print()">Imprimir / Guardar PDF</button>
-    <button onclick="window.close(); setTimeout(() => location.href = @js(\App\Http\Controllers\ClienteController::urlConsulta()), 150)">Cerrar</button>
-</p>
+<div class="noprint">
+    <button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+    <a class="btn sec" href="{{ route('clientes.csv', $params) }}">Descargar CSV</a>
+    <button class="btn sec" onclick="window.close(); setTimeout(() => location.href = @js(\App\Http\Controllers\ClienteController::urlConsulta()), 150)">Cerrar</button>
+</div>
 @include('layouts._print-header', ['titulo' => 'LISTADO DE CLIENTES', 'subtitulo' => 'Fecha: ' . now()->format('d/m/Y')])
 
 <p>{{ $clientes->count() }} clientes @if ($filtro) · Filtro: {{ $filtro }} @endif</p>
@@ -30,7 +32,7 @@
 <table>
     <thead><tr>
         <th class="r">Código</th><th>Razón social</th><th>Dirección</th><th>Localidad</th><th class="r">CP</th>
-        <th>Teléfono / Fax</th><th>CUIT</th><th>IVA</th><th>Contacto</th><th>E-mail</th>
+        <th>Teléfono / Fax</th><th>CUIT</th><th>IVA</th><th>Contacto</th><th>E-mail</th><th>Estado</th>
     </tr></thead>
     <tbody>
     @foreach ($clientes as $c)
@@ -45,6 +47,7 @@
             <td>{{ $c->condicionIva?->DESCRIPCION }}</td>
             <td>{{ $c->CONTACTO }}</td>
             <td>{{ $c->email }}</td>
+            <td>{{ \App\Models\Cliente::ESTADOS[$c->estado] ?? $c->estado }}</td>
         </tr>
     @endforeach
     </tbody>

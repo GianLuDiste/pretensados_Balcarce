@@ -1,0 +1,25 @@
+/*
+ * Barra de acciones de las páginas de impresión (informes, listados, cotización, sobres...),
+ * con la estética de la app (brand.css). No sale en el papel.
+ * Cada página indica su margen con --margen-x / --margen-y para que la barra ocupe todo el ancho.
+ *   <div class="noprint"><button class="btn">…</button><a class="btn sec">…</a><span class="nota">…</span></div>
+ */
+.noprint {
+    display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+    margin: calc(-1 * var(--margen-y, 0px)) calc(-1 * var(--margen-x, 0px)) 1rem;
+    padding: .7rem max(var(--margen-x, 0px), 1rem);
+    background: #28324D; border-bottom: 3px solid #A0C728;
+    font: 500 14px/1.4 "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif; color: #fff;
+}
+.noprint .nota { color: rgba(255,255,255,.80); margin-left: .35rem; }
+
+.noprint .btn {
+    display: inline-block; padding: .55rem 1.05rem; font: inherit; font-weight: 700; font-size: .92rem; line-height: 1.3;
+    text-decoration: none; color: #28324D; background: #A0C728; border: 1px solid #A0C728; border-radius: 6px; cursor: pointer;
+}
+.noprint .btn:hover { background: #B3DA35; border-color: #B3DA35; }
+.noprint .btn.sec { background: transparent; color: #fff; border-color: #4A5578; }
+.noprint .btn.sec:hover { border-color: #A0C728; color: #A0C728; }
+.noprint .btn:focus-visible { outline: 2px solid #A0C728; outline-offset: 2px; }
+
+@media print { .noprint { display: none !important; } }

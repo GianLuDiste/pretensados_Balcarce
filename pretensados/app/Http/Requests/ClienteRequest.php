@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Cliente;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,6 +47,7 @@ class ClienteRequest extends FormRequest
             'cuit'         => ['nullable', 'string', 'max:20'],
             'contacto'     => ['nullable', 'string', 'max:50'],
             'email'        => ['nullable', 'string', 'max:50'],
+            'estado'       => ['required', Rule::in(array_keys(Cliente::ESTADOS))],   // StCltes.frm del VB
         ];
     }
 

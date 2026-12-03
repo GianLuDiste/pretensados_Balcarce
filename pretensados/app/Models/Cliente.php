@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,9 @@ class Cliente extends Model
     protected $primaryKey = 'CODIGO';
     public $incrementing = true;   // CODIGO es auto_increment en MySQL
     public $timestamps = false;
+
+    /** CLIENTES.IdStatus (StCltes.frm del VB). NULL en la base se toma como Normal. */
+    public const ESTADOS = ['N' => 'Normal', 'M' => 'Moroso', 'I' => 'Incobrable', 'B' => 'Baja', 'J' => 'En gestión judicial'];
 
     /** Tablas que referencian al cliente: si tiene filas en alguna, no se puede borrar. */
     public const REFERENCIAS = [
@@ -50,6 +54,28 @@ class Cliente extends Model
         }
 
         return null;
+    }
+
+    /** Código de estado efectivo (NULL = Normal). */
+    protected function estado(): Attribute { return Attribute::get(fn ($v, $a) => ($a['IdStatus'] ?? null) ?: 'N'); }
+
+    /** Clientes con remitos, órdenes de compra o cuenta corriente (opción "Informe Cltes con mov" de InfCltes.frm). */
+    public function scopeConMovimientos(Builder $q): Builder
+    {
+        $codigo = $q->getModel()->qualifyColumn('CODIGO');
+
+        return $q->where(fn ($w) => $w
+            ->whereExists(fn ($e) => $e->from('cta cte')->whereColumn('cta cte.CLIENTE', $codigo))
+            ->orWhereExists(fn ($e) => $e->from('remitos')->whereColumn('remitos.CLIENTE', $codigo))
+            ->orWhereExists(fn ($e) => $e->from('ordenes compra')->whereColumn('ordenes compra.CLIENTE', $codigo)));
+    }
+
+    /** Filtro por estado: "N" incluye los que tienen IdStatus vacío. */
+    public function scopeEnEstado(Builder $q, string $estado): Builder
+    {
+        return $estado === 'N'
+            ? $q->where(fn ($w) => $w->whereNull('IdStatus')->orWhere('IdStatus', '')->orWhere('IdStatus', 'N'))
+            : $q->where('IdStatus', $estado);
     }
 
     // Columnas con guion: se exponen como $cliente->razon_social, ->email, ->cod_postal

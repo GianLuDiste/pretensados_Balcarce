@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <title>Cotización {{ $c->Nro_Cotizacion }}/{{ $c->Version }} · {{ $c->cliente?->razon_social }}</title>
     <link rel="icon" type="image/png" href="{{ asset('img/favicon.png') }}">
+    @include('layouts._print-estilos')
     {{-- Formato tomado del reporte Crystal legacy/Cotizacion.rpt --}}
     <style>
         @page { size: A4 portrait; margin: 1.3cm 1.4cm; }
@@ -41,10 +42,8 @@
         .firma { margin-top: 2.6rem; display: flex; justify-content: flex-end; }
         .firma div { text-align: center; min-width: 15rem; border-top: 1px solid #333; padding-top: .3rem; font-family: "Segoe UI", Calibri, Arial, sans-serif; }
 
-        .noprint { margin-bottom: 1rem; font: 14px system-ui, sans-serif; }
-        .noprint button { font: inherit; padding: .4rem .9rem; cursor: pointer; }
+        :root { --margen-x: 1.4cm; --margen-y: 1.3cm; }   /* barra de acciones a todo el ancho (css/print.css) */
         @media print {
-            .noprint { display: none; }
             body { margin: 0; }
             .items th, .items tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .items tr, .pie, .cond, .firma { break-inside: avoid; }
@@ -60,11 +59,11 @@
     $articulos = $items->sum('Cantidad');
 @endphp
 
-<p class="noprint">
-    <button onclick="window.print()">Imprimir / Guardar PDF</button>
+<div class="noprint">
+    <button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button>
     {{-- Se abre en otra pestaña: "Cerrar" la cierra y deja la consulta como estaba; si no se puede cerrar, vuelve a la consulta filtrada. --}}
-    <button onclick="window.close(); setTimeout(() => location.href = @js(\App\Http\Controllers\CotizacionController::urlConsulta()), 150)">Cerrar</button>
-</p>
+    <button class="btn sec" onclick="window.close(); setTimeout(() => location.href = @js(\App\Http\Controllers\CotizacionController::urlConsulta()), 150)">Cerrar</button>
+</div>
 
 @include('layouts._print-header', [
     'titulo'    => "COTIZACIÓN Nº {$c->Nro_Cotizacion}" . ($c->Version ? "/{$c->Version}" : ''),
