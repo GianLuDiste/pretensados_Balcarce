@@ -73,10 +73,90 @@ trait BaseLegacy
         });
 
         // Tablas con movimientos de clientes (Cliente::REFERENCIAS).
-        $tabla('cotizaciones', fn (Blueprint $t) => $t->integer('IdCliente'));
-        foreach (['facturas', 'remitos', 'ordenes compra', 'cta cte', 'movimientos'] as $n) {
+        foreach (['facturas', 'cta cte', 'movimientos'] as $n) {
             $tabla($n, fn (Blueprint $t) => $t->integer('CLIENTE'));
         }
+
+        // Artículos, formas de pago y cotizaciones.
+        $tabla('articulos', function (Blueprint $t) {
+            $t->integer('CODIGO')->primary();
+            $t->string('IDENTIFICACION', 30)->nullable();
+            $t->string('DESCRIPCION', 100)->nullable();
+            $t->decimal('COSTO', 14, 4)->nullable();
+        });
+        $tabla('formas de pago', function (Blueprint $t) {
+            $t->integer('CODIGO')->primary();
+            $t->string('DESCRIPCION', 50);
+        });
+        $tabla('cotizaciones', function (Blueprint $t) {
+            $t->integer('Nro_Cotizacion')->nullable();
+            $t->integer('Version')->nullable();
+            $t->dateTime('Fecha')->nullable();
+            $t->integer('IdCliente');
+            $t->integer('IdForma_Pago')->nullable();
+            $t->string('IdStatus', 2)->nullable();
+        });
+        Schema::table('cotizaciones_items', function (Blueprint $t) {
+            if (! Schema::hasColumn('cotizaciones_items', 'Articulo')) {
+                $t->integer('Articulo')->nullable();
+                $t->integer('Cantidad')->nullable();
+                $t->decimal('Pcio_unit', 14, 4)->nullable();
+            }
+        });
+
+        // Órdenes de compra de clientes (OrdenCompraController). Nro_Cotizacion/Version_Cotizacion los agrega una migración.
+        $tabla('ordenes compra', function (Blueprint $t) {
+            $t->integer('NRO-INT')->nullable();
+            $t->string('NUMERO', 50)->nullable();
+            $t->dateTime('FECHA')->nullable();
+            $t->integer('CLIENTE');
+            $t->integer('FORMA-PAGO')->nullable();
+            $t->dateTime('FEC-ENT')->nullable();
+            $t->string('ESTADO', 2)->nullable();
+            $t->decimal('IMP-TOTAL', 14, 2)->nullable();
+        });
+        $tabla('contador oc', fn (Blueprint $t) => $t->integer('ULTIMO'));
+        $tabla('oc vtos', function (Blueprint $t) {
+            $t->increments('ID');
+            $t->integer('NRO-OC');
+            $t->integer('ARTICULO');
+            $t->integer('DESTINO')->nullable();
+            $t->dateTime('FEC-VTO')->nullable();
+            $t->integer('CANTIDAD');
+            $t->decimal('IMP-UNIT', 14, 4);
+            $t->decimal('IMP-TOTAL', 14, 2);
+            $t->integer('CANT-ENT')->default(0);
+            $t->decimal('Cant_devuelta', 14, 2)->default(0);
+            $t->decimal('Cant_original', 14, 2)->default(0);
+        });
+        $tabla('oc items', function (Blueprint $t) {
+            $t->integer('NRO-OC');
+            $t->integer('ARTICULO');
+            $t->integer('DESTINO')->nullable();
+            $t->integer('CANTIDAD');
+            $t->decimal('IMP-UNIT', 14, 4);
+            $t->decimal('IMP-TOTAL', 14, 2);
+            $t->integer('CANT-ENT')->default(0);
+            $t->decimal('Cant_devuelta', 14, 2)->default(0);
+            $t->decimal('Cant_original', 14, 2)->default(0);
+        });
+
+        // Remitos (solo lo que lee la consulta de OC).
+        $tabla('remitos', function (Blueprint $t) {
+            $t->integer('NRO-INT')->nullable();
+            $t->integer('NUMERO')->nullable();
+            $t->dateTime('FECHA')->nullable();
+            $t->string('ESTADO', 2)->nullable();
+            $t->integer('CLIENTE');
+        });
+        $tabla('remitos items', function (Blueprint $t) {
+            $t->integer('NRO-REM');
+            $t->integer('NRO-OC')->nullable();
+            $t->integer('IdItem_OC')->nullable();
+            $t->integer('ARTICULO')->nullable();
+            $t->decimal('CANTIDAD', 14, 2)->nullable();
+            $t->decimal('Cant_devuelta', 14, 2)->nullable();
+        });
     }
 
     /** Usuario activo con los perfiles indicados (por nombre). Sin perfiles = sin accesos. */
