@@ -1,4 +1,4 @@
-@extends('layouts.print', ['titulo' => 'LISTA DE COSTOS', 'subtitulo' => $lista->DESCRIPCION . ' · ' . \Illuminate\Support\Carbon::parse($lista->FECHA)->format('d/m/Y') . ($lista->ACTIVA === 'S' ? ' · ACTIVA' : ''), 'volver' => route('pro-costos.edit', $lista->CODIGO), 'vertical' => true])
+@extends('layouts.print', ['titulo' => 'LISTA DE COSTOS', 'subtitulo' => $lista->DESCRIPCION . ' · ' . \Illuminate\Support\Carbon::parse($lista->FECHA)->format('d/m/Y') . ($lista->ACTIVA === 'S' ? ' · ACTIVA' : ''), 'volver' => route('pro-articulos.costos.show', $lista->CODIGO), 'vertical' => true])
 @section('content')
 <table>
     <thead><tr><th>Identificación</th><th>Descripción</th><th class="r">Costo</th></tr></thead>
