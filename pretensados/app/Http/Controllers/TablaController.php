@@ -18,7 +18,11 @@ class TablaController extends Controller
     public function index(Request $r, string $tabla)
     {
         $def = TablasSimples::get($tabla);
-        $r->session()->put("filtros.{$tabla}", $r->query());
+        $r->session()->put("filtros.{$tabla}", $r->except(['sel', 'nuevo']));
+
+        if (self::esFicha($def)) {
+            return $this->indiceFicha($r, $def);
+        }
 
         return view('tablas.index', [
             'def'    => $def,
@@ -41,6 +45,9 @@ class TablaController extends Controller
     public function create(string $tabla)
     {
         $def = TablasSimples::get($tabla);
+        if (self::esFicha($def)) {
+            return $this->irAFicha($tabla, ['nuevo' => 1]);
+        }
         $fila = (object) collect($def['campos'])->map(fn ($c) => $c['defecto'] ?? null)->all();
 
         return view('tablas.form', $this->datosVista($def, $fila, false));
@@ -76,8 +83,12 @@ class TablaController extends Controller
     public function edit(string $id, string $tabla)
     {
         $def = TablasSimples::get($tabla);
+        $fila = $this->buscar($def, $id);
+        if (self::esFicha($def)) {
+            return $this->irAFicha($tabla, ['sel' => $fila->{$def['pk']}]);
+        }
 
-        return view('tablas.form', $this->datosVista($def, $this->buscar($def, $id), true));
+        return view('tablas.form', $this->datosVista($def, $fila, true));
     }
 
     public function update(Request $r, string $id, string $tabla)
@@ -138,6 +149,65 @@ class TablaController extends Controller
     public static function urlConsulta(string $tabla): string
     {
         return route("{$tabla}.index", session("filtros.{$tabla}", []));
+    }
+
+    // ------------------------- Vista lista + ficha -------------------------
+
+    public static function esFicha(array $def): bool
+    {
+        return ($def['vista'] ?? null) === 'ficha';
+    }
+
+    /** Las tablas con ficha no tienen pantalla de edición propia: /nuevo y /{id} abren la ficha en la lista (con sus filtros). */
+    private function irAFicha(string $tabla, array $param)
+    {
+        session()->reflash();   // conserva el "creado / actualizado" del store / update que redirigió acá
+
+        return redirect()->route("{$tabla}.index", array_merge(session("filtros.{$tabla}", []), $param));
+    }
+
+    private function indiceFicha(Request $r, array $def)
+    {
+        $filas = $this->consulta($def, $r)->paginate(25)->withQueryString();
+        $modifica = $r->user()->puedeModificar($def['codigo']);
+
+        $sel = $r->filled('sel') ? DB::table($def['tabla'])->where($def['pk'], $r->query('sel'))->first() : null;
+        $nuevo = ! $sel && $r->boolean('nuevo') && $modifica && ($def['alta'] ?? true);
+        $fila = $sel ?? (object) collect($def['campos'])->map(fn ($c) => $c['defecto'] ?? null)->all();
+
+        return view('tablas.ficha', $this->datosVista($def, $fila, (bool) $sel) + [
+            'filas'    => $filas,
+            'textos'   => $this->textosOpciones($def),
+            'usos'     => $this->usos($def, $filas->pluck($def['pk'])->all()),
+            'usoSel'   => $sel ? $this->usosDe($def, $sel->{$def['pk']}) : [],
+            'abierta'  => $sel || $nuevo,
+            'modifica' => $modifica,
+        ]);
+    }
+
+    /** [id => cantidad de registros que lo usan] sumando todas las referencias de la tabla. */
+    private function usos(array $def, array $ids): array
+    {
+        $usos = [];
+        if (! $ids) return $usos;
+        foreach ($def['referencias'] ?? [] as $t => $col) {
+            $conteo = DB::table($t)->whereIn($col, $ids)->groupBy($col)
+                ->select($col . ' as id')->selectRaw('count(*) as n')->pluck('n', 'id');
+            foreach ($conteo as $id => $n) {
+                $usos[$id] = ($usos[$id] ?? 0) + $n;
+            }
+        }
+
+        return $usos;
+    }
+
+    /** [tabla => cantidad] de los registros que usan la fila elegida (solo las tablas donde se usa). */
+    private function usosDe(array $def, string|int $id): array
+    {
+        return collect($def['referencias'] ?? [])
+            ->map(fn ($col, $t) => DB::table($t)->where($col, $id)->count())
+            ->filter()
+            ->all();
     }
 
     // ------------------------------------------------------------------

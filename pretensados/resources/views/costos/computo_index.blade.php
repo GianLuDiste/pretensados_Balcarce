@@ -32,5 +32,4 @@
         </tbody>
     </table>
 </section>
-<p class="info">Reemplaza: {{ $fam['vb'] }}</p>
 @endsection

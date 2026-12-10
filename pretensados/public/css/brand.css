@@ -410,3 +410,37 @@ dialog.confirmar[open] { animation: conf-in .14s ease-out; }
             border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
 .btn.peligro-lleno { background: #E05A5A; border-color: #E05A5A; color: #fff; }
 .btn.peligro-lleno:hover { background: #EA6E6E; border-color: #EA6E6E; }
+
+/* ============================ LISTA + FICHA (tablas/ficha.blade.php) ============================ */
+/* Tablas de código + descripción: la lista a la izquierda y la ficha de alta / edición al costado */
+.lista-ficha { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
+.lista-ficha > .panel { margin-bottom: 0; }
+.lista-ficha .lista { flex: 0 1 640px; min-width: 0; padding: 0; overflow: hidden; }
+.lista-ficha .ficha { flex: 0 1 420px; min-width: 0; border-top: 3px solid var(--lime); }
+.barra-lista { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .85rem; border-bottom: 1px solid var(--line); }
+.barra-lista input { flex: 1 1 12rem; width: auto; }
+.ico-btn.borde { width: 40px; height: 40px; color: var(--text); border-color: var(--line); }
+.lista th { background: rgba(30,39,64,.45); }
+.lista th, .lista td { padding-left: .9rem; padding-right: .9rem; }
+.lista tbody tr { position: relative; }
+.lista a.fila { color: var(--text); font-weight: 600; }
+.lista a.fila::after { content: ""; position: absolute; inset: 0; }      /* toda la fila es clicable */
+.lista tbody tr:hover a.fila { color: var(--lime); }
+.lista tr.sel td { background: rgba(160,199,40,.14); color: var(--lime); font-weight: 700; }
+.lista tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--lime); }
+.lista tr.sel a.fila { color: var(--lime); }
+.lista td.cero { color: var(--muted); }
+.pie-lista { padding: .55rem .9rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
+.pie-lista .pager { margin: .2rem 0; }
+.ficha .campos { display: flex; flex-direction: column; gap: .85rem; }
+.ficha input.corto { width: 8rem; text-align: right; }
+.ficha .uso { margin: 1rem 0 0; color: var(--soft); }
+.ficha .uso strong { color: var(--text); }
+.ficha .actions { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.ficha .actions .btn.danger { margin-left: auto; }
+.ficha .btn:disabled { opacity: .45; cursor: not-allowed; }
+.ficha .vacia { margin: 0; }
+@media (max-width: 900px) {
+    .lista-ficha > .panel { flex: 1 1 100%; }
+    .lista-ficha .ficha.abierta { order: -1; }     /* en el celular la ficha abierta va arriba de la lista */
+}

@@ -38,5 +38,4 @@
 @else
     <p class="info">Elegí los filtros y tocá <strong>Ver</strong>.</p>
 @endif
-<p class="info">Reemplaza: {{ $inf->vb }}</p>
 @endsection

@@ -81,7 +81,7 @@
         <a class="btn sec" target="_blank" href="{{ route('cos-computo.print', [$fam['clave'], $a->CODIGO]) }}">Imprimir</a>
     </div>
 </form>
-<p class="info">Reemplaza: {{ $fam['vb'] }}. Los totales se actualizan con «Calcular totales»; nada se graba hasta «Guardar».</p>
+<p class="info">Los totales se actualizan con «Calcular totales»; nada se graba hasta «Guardar».</p>
 @endsection
 
 @push('scripts')

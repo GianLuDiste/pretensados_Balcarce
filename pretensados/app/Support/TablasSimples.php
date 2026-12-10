@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
  *                       opciones (array valor => texto | ['tabla','valor','texto']), listar, ayuda, defecto]
  *   fijos: columna => valor que se graba siempre        calculados: columna => fn(array $datos) => valor
  *   editable: fn(object $fila) => bool (si es false, la fila es de solo lectura)
+ *   vista: 'ficha' = lista a la izquierda y ficha de alta/edición a la derecha en la misma pantalla (tablas de código + descripción)
+ *   uso_label: título de la columna que cuenta en cuántos registros se usa cada fila (por defecto "En uso")
  *   referencias: tabla => columna (si la fila se usa ahí, no se puede eliminar; en el VB Verifico() estaba vacío)
  */
 class TablasSimples
@@ -32,7 +34,7 @@ class TablasSimples
     {
         $codigoDescripcion = fn (string $tabla, string $titulo, string $singular, string $vb, array $refs = [], string $label = 'Descripción') => [
             'tabla' => $tabla, 'pk' => 'CODIGO', 'titulo' => $titulo, 'singular' => $singular, 'vb' => $vb,
-            'orden' => 'DESCRIPCION', 'buscar' => ['DESCRIPCION'],
+            'orden' => 'DESCRIPCION', 'buscar' => ['DESCRIPCION'], 'vista' => 'ficha',
             'campos' => ['DESCRIPCION' => ['label' => $label, 'max' => 50, 'requerido' => true, 'unico' => true, 'mayus' => true, 'listar' => true]],
             'referencias' => $refs,
         ];
@@ -91,7 +93,7 @@ class TablasSimples
             ],
             'tab-cuentas-contables' => [
                 'tabla' => 'cuentas contables', 'pk' => 'CODIGO', 'pk_manual' => true, 'pk_label' => 'Código', 'pk_max' => 50,
-                'titulo' => 'Cuentas contables', 'singular' => 'cuenta contable', 'vb' => 'CtasCont.frm',
+                'titulo' => 'Cuentas contables', 'singular' => 'cuenta contable', 'vb' => 'CtasCont.frm', 'vista' => 'ficha',
                 'orden' => 'CODIGO', 'buscar' => ['CODIGO', 'DESCRIPCION'],
                 'campos' => ['DESCRIPCION' => ['label' => 'Descripción', 'max' => 50, 'requerido' => true, 'unico' => true, 'mayus' => true, 'listar' => true]],
                 'referencias' => ['carteras' => 'CTA-CONTABLE', 'cta cte' => 'CUENTA-CONT', 'cta cte prv' => 'CUENTA-CONT', 'movimientos items' => 'CTA-CONTABLE'],
@@ -122,15 +124,15 @@ class TablasSimples
             'tab-estado-civil' => $codigoDescripcion('estado civil', 'Estado civil', 'estado civil', 'ESTCIVIL.frm', ['empleados' => 'EST-CIVIL']),
             'tab-turnos' => [
                 'tabla' => 'turnos', 'pk' => 'CODIGO', 'pk_manual' => true, 'pk_label' => 'Código', 'pk_max' => 3,
-                'titulo' => 'Turnos', 'singular' => 'turno', 'vb' => 'Turnos.frm',
+                'titulo' => 'Turnos', 'singular' => 'turno', 'vb' => 'Turnos.frm', 'vista' => 'ficha', 'uso_label' => 'Empleados',
                 'orden' => 'CODIGO', 'buscar' => ['CODIGO', 'DESCRIPCION'],
                 'campos' => ['DESCRIPCION' => ['label' => 'Descripción', 'max' => 50, 'requerido' => true, 'unico' => true, 'mayus' => true, 'listar' => true]],
                 'referencias' => ['empleados' => 'TURNO'],
             ],
 
             // ---------------- Producción / Materiales ----------------
-            'pro-tipos' => $codigoDescripcion('tipos de articulo', 'Tipos de artículos', 'tipo de artículo', 'TipArt.frm', ['articulos' => 'TIPO']),
-            'mat-tipos' => $codigoDescripcion('tipos de material', 'Tipos de materiales', 'tipo de material', 'TipMat.frm', ['materiales' => 'TIPO']),
+            'pro-tipos' => ['orden' => 'CODIGO', 'uso_label' => 'Artículos'] + $codigoDescripcion('tipos de articulo', 'Tipos de artículos', 'tipo de artículo', 'TipArt.frm', ['articulos' => 'TIPO']),
+            'mat-tipos' => ['uso_label' => 'Materiales'] + $codigoDescripcion('tipos de material', 'Tipos de materiales', 'tipo de material', 'TipMat.frm', ['materiales' => 'TIPO']),
             'pro-articulos' => [
                 'tabla' => 'articulos', 'pk' => 'CODIGO', 'titulo' => 'Artículos', 'singular' => 'artículo', 'vb' => 'Articulos.frm',
                 'orden' => 'IDENTIFICACION', 'buscar' => ['IDENTIFICACION', 'DESCRIPCION'],
