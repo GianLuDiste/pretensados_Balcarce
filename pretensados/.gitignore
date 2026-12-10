@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Tests automáticos: quedan solo en local, no se suben a GitHub
+/tests
