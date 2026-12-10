@@ -2,8 +2,6 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\DB;
-
 /**
  * Definiciones de los ABM simples (formularios VB con Combo1 "(nuevo)" + campos + Grabo/Verifico).
  * Los atiende App\Http\Controllers\TablaController con vistas genéricas (resources/views/tablas).
@@ -133,21 +131,6 @@ class TablasSimples
             // ---------------- Producción / Materiales ----------------
             'pro-tipos' => ['orden' => 'CODIGO', 'uso_label' => 'Artículos'] + $codigoDescripcion('tipos de articulo', 'Tipos de artículos', 'tipo de artículo', 'TipArt.frm', ['articulos' => 'TIPO']),
             'mat-tipos' => ['uso_label' => 'Materiales'] + $codigoDescripcion('tipos de material', 'Tipos de materiales', 'tipo de material', 'TipMat.frm', ['materiales' => 'TIPO']),
-            'pro-articulos' => [
-                'tabla' => 'articulos', 'pk' => 'CODIGO', 'titulo' => 'Artículos', 'singular' => 'artículo', 'vb' => 'Articulos.frm',
-                'orden' => 'IDENTIFICACION', 'buscar' => ['IDENTIFICACION', 'DESCRIPCION'],
-                'campos' => [
-                    'IDENTIFICACION' => ['label' => 'Identificación', 'max' => 50, 'requerido' => true, 'unico' => true, 'mayus' => true, 'listar' => true],
-                    'DESCRIPCION'    => ['label' => 'Descripción', 'max' => 50, 'listar' => true],
-                    'TIPO'           => ['label' => 'Tipo de artículo', 'tipo' => 'select', 'opciones' => ['tabla' => 'tipos de articulo', 'valor' => 'CODIGO', 'texto' => 'DESCRIPCION'], 'requerido' => true, 'listar' => true],
-                    'COSTO'          => ['label' => 'Costo', 'tipo' => 'decimal', 'defecto' => 0, 'listar' => true],
-                ],
-                // Grabo(): Artic("LISTA-ACT") = gListaC (lista de costos activa al grabar)
-                'calculados' => ['LISTA-ACT' => fn ($d) => (int) DB::table('costos')->where('ACTIVA', 'S')->value('CODIGO')],
-                'referencias' => ['costos items' => 'ARTICULO', 'stocks' => 'ARTICULO', 'stock_art_mov' => 'ARTICULO', 'remitos items' => 'ARTICULO',
-                    'cotizaciones_items' => 'Articulo', 'facturas items' => 'ARTICULO', 'produccion diaria' => 'ARTICULO', 'oc items' => 'ARTICULO',
-                    'articulos_insumos' => 'ARTICULO'],
-            ],
             'mat-materias-primas' => [
                 'tabla' => 'materiales', 'pk' => 'CODIGO', 'titulo' => 'Materias primas', 'singular' => 'materia prima', 'vb' => 'MatPrima.frm',
                 'orden' => 'DESCRIPCION', 'buscar' => ['DESCRIPCION'],

@@ -160,8 +160,7 @@ class Catalogo
 
             'produccion' => ['nombre' => 'Producción', 'items' => [
                 ['pro-tipos',           'Tipos de artículos',           'abm',      'TipArt.frm',     'Tipos de artículos.'],
-                ['pro-articulos',       'Artículos',                    'abm',      'Articulos.frm',  'Artículos que fabrica la planta.'],
-                ['pro-costos',          'Costos',                       'abm',      'LCostos.frm',    'Listas de costos de artículos y lista activa.'],
+                ['pro-articulos',       'Artículos',                    'abm',      'Articulos.frm + LCostos.frm', 'Artículos que fabrica la planta, su costo vigente y la actualización de las listas de costos.'],
                 ['pro-ajustes-stock',   'Ajustes de stock',             'proceso',  'Stocks.frm',     'Ajustes de stock de artículos con observaciones.'],
                 ['pro-entregas',        'Entrega de mercadería',        'proceso',  null,             'Salida de artículos del stock (pantalla nueva).'],
                 ['pro-movimientos',     'Movimientos de stock',         'proceso',  'MovStock.frm',   'Ingresos y egresos de stock de un artículo por motivo (rotura, ensayo, ajuste).'],

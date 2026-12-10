@@ -16,7 +16,8 @@ use App\Http\Controllers\Pedidos\OrdenCompraController;
 use App\Http\Controllers\Pedidos\RemitoController;
 use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\Personal\AsistenciaController;
-use App\Http\Controllers\Produccion\ListaCostoController;
+use App\Http\Controllers\Produccion\ArticuloController;
+use App\Http\Controllers\Produccion\CostoListaController;
 use App\Http\Controllers\Produccion\ProduccionDiariaController;
 use App\Http\Controllers\Produccion\StockArticuloController;
 use App\Informes\Registro;
@@ -190,13 +191,22 @@ Route::middleware('auth')->group(function () {
         });
 
     // ---------- Producción ----------
-    Route::prefix('produccion/costos')->name('pro-costos.')->whereNumber('lista')->middleware('acceso:pro-costos')->group(function () {
-        Route::get('/',                 [ListaCostoController::class, 'index'])->name('index');
-        Route::get('/nueva',            [ListaCostoController::class, 'create'])->name('create')->middleware('acceso:pro-costos,M');
-        Route::post('/',                [ListaCostoController::class, 'store'])->name('store')->middleware('acceso:pro-costos,M');
-        Route::get('/{lista}',          [ListaCostoController::class, 'edit'])->name('edit');
-        Route::put('/{lista}',          [ListaCostoController::class, 'update'])->name('update')->middleware('acceso:pro-costos,M');
-        Route::get('/{lista}/imprimir', [ListaCostoController::class, 'imprimir'])->name('print');
+    // Artículos + costos (Articulos.frm y LCostos.frm): el costo vigente y "Actualizar costos" viven en la misma pantalla
+    Route::prefix('produccion/articulos')->name('pro-articulos.')->whereNumber(['id', 'lista'])->middleware('acceso:pro-articulos')->group(function () {
+        Route::get('/',                        [ArticuloController::class, 'index'])->name('index');
+        Route::get('/nuevo',                   [ArticuloController::class, 'create'])->name('create')->middleware('acceso:pro-articulos,M');
+        Route::post('/',                       [ArticuloController::class, 'store'])->name('store')->middleware('acceso:pro-articulos,M');
+        Route::get('/imprimir',                [ArticuloController::class, 'imprimir'])->name('print');
+        Route::get('/costos/nueva',            [CostoListaController::class, 'create'])->name('costos.create')->middleware('acceso:pro-articulos,M');
+        Route::post('/costos',                 [CostoListaController::class, 'store'])->name('costos.store')->middleware('acceso:pro-articulos,M');
+        Route::get('/costos/{lista}',          [CostoListaController::class, 'show'])->name('costos.show');
+        Route::put('/costos/{lista}',          [CostoListaController::class, 'update'])->name('costos.update')->middleware('acceso:pro-articulos,M');
+        Route::post('/costos/{lista}/recalcular', [CostoListaController::class, 'recalcular'])->name('costos.recalcular')->middleware('acceso:pro-articulos,M');
+        Route::delete('/costos/{lista}',       [CostoListaController::class, 'destroy'])->name('costos.destroy')->middleware('acceso:pro-articulos,M');
+        Route::get('/costos/{lista}/imprimir', [CostoListaController::class, 'imprimir'])->name('costos.print');
+        Route::get('/{id}',                    [ArticuloController::class, 'edit'])->name('edit');
+        Route::put('/{id}',                    [ArticuloController::class, 'update'])->name('update')->middleware('acceso:pro-articulos,M');
+        Route::delete('/{id}',                 [ArticuloController::class, 'destroy'])->name('destroy')->middleware('acceso:pro-articulos,M');
     });
     Route::prefix('produccion/ajustes-stock')->name('pro-ajustes-stock.')->middleware('acceso:pro-ajustes-stock')->group(function () {
         Route::get('/',         [StockArticuloController::class, 'ajustes'])->name('index');
