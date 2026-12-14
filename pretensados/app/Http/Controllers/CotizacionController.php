@@ -65,7 +65,7 @@ class CotizacionController extends Controller
             ->orderByDesc('Nro_Cotizacion')->orderByDesc('Version')
             ->paginate(25)->withQueryString();
 
-        // OC generadas desde cada cotización de la página ("quedan marcadas en las cotizaciones")
+        // Pedidos generados desde cada cotización de la página ("quedan marcadas en las cotizaciones")
         $ocs = \Illuminate\Support\Facades\DB::table('ordenes compra')
             ->whereIn('Nro_Cotizacion', $cotizaciones->pluck('Nro_Cotizacion')->unique())
             ->get(['Nro_Cotizacion', 'Version_Cotizacion', 'NUMERO'])
@@ -190,7 +190,8 @@ class CotizacionController extends Controller
     {
         return [
             'modo' => $modo, 'form' => $form, 'nro' => $nro, 'ver' => $ver, 'volver' => self::urlConsulta(),
-            'clientes'  => Cliente::with('ciudad')->orderBy('RAZON-SOCIAL')->get(),
+            // Sin los clientes en Baja o Incobrables; el de la cotización abierta queda (la validación avisa si no se puede).
+            'clientes'  => Cliente::with('ciudad')->operables($form['id_cliente'] ?? null)->orderBy('RAZON-SOCIAL')->get(),
             'plazos'    => Plazo::orderBy('DESCRIPCION')->get(),
             'formas'    => FormaPago::orderBy('DESCRIPCION')->get(),
             'vigencias' => Vigencia::orderBy('DESCRIPCION')->get(),

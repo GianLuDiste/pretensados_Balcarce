@@ -33,7 +33,7 @@ class EntregasRealizadas extends Informe
             ->get();
 
         return new Resultado([
-            'cliente' => ['label' => 'Cliente'], 'fecha' => ['label' => 'Fecha', 'tipo' => 'fecha'], 'remito' => ['label' => 'Remito'], 'oc' => ['label' => 'OC'],
+            'cliente' => ['label' => 'Cliente'], 'fecha' => ['label' => 'Fecha', 'tipo' => 'fecha'], 'remito' => ['label' => 'Remito'], 'oc' => ['label' => 'Pedido'],
             'articulo' => ['label' => 'Artículo'], 'cantidad' => ['label' => 'Cantidad', 'tipo' => 'cantidad', 'total' => true],
             'precio' => ['label' => 'Precio', 'tipo' => 'importe'], 'importe' => ['label' => 'Importe', 'tipo' => 'importe', 'total' => true],
         ], $filas, agrupar: 'cliente');

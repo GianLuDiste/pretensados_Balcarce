@@ -13,6 +13,6 @@
     <td class="num"><input type="number" min="{{ max(1, $ent) }}" step="1" name="items[{{ $i }}][cantidad]" data-cant data-entregado="{{ $ent }}" value="{{ $f['cantidad'] ?? '' }}" required></td>
     <td class="num"><input type="number" min="0" step="any" name="items[{{ $i }}][precio]" data-precio value="{{ $f['precio'] ?? '' }}" required></td>
     <td class="num" data-subtotal></td>
-    <td class="num">{{ $ent ?: '' }}<input type="hidden" name="items[{{ $i }}][entregado]" value="{{ $ent }}"></td>
+    @if ($conRemitos ?? true)<td class="num">{{ $ent ?: '' }}<input type="hidden" name="items[{{ $i }}][entregado]" value="{{ $ent }}"></td>@endif
     <td class="iconos">@if ($ent == 0)<button type="button" class="ico-btn peligro i-del" title="Quitar renglón" aria-label="Quitar renglón">✕</button>@endif</td>
 </tr>

@@ -59,7 +59,7 @@
                 <td>{{ $c->cliente?->razon_social }}</td>
                 <td class="num">{{ number_format($c->Imp_Total, 2, ',', '.') }}</td>
                 <td><span class="badge {{ \App\Models\CotizacionEstado::clase($c->IdStatus) }}" title="{{ $c->IdStatus }}">{{ $c->estado?->estado ?? $c->IdStatus }}</span>
-                    @foreach ($ocs[$ref] ?? [] as $numOc)<span class="badge adm" title="Orden de compra del cliente generada desde esta cotización">OC {{ $numOc }}</span>@endforeach</td>
+                    @foreach ($ocs[$ref] ?? [] as $numOc)<span class="badge adm" title="Pedido del cliente generado desde esta cotización">Pedido {{ $numOc }}</span>@endforeach</td>
                 <td class="iconos">
                     @include('layouts._ico-abrir', ['href' => route('cotizaciones.edit', [$c->Nro_Cotizacion, $c->Version]), 'modifica' => $modifica, 'que' => "cotización {$ref}"])
                     <a class="ico-btn" href="{{ route('cotizaciones.print', [$c->Nro_Cotizacion, $c->Version]) }}" target="_blank"

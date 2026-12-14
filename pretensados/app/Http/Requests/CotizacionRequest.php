@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Cliente;
+use App\Models\Cotizacion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +24,7 @@ class CotizacionRequest extends FormRequest
             'nro_cotizacion'   => ['nullable', 'integer', Rule::exists('cotizaciones', 'Nro_Cotizacion')],
             'fecha'            => ['required', 'date'],
             'porc_recargo'     => ['nullable', 'numeric', 'min:0'],
-            'id_cliente'       => ['required', 'integer', Rule::exists('clientes', 'CODIGO')],
+            'id_cliente'       => ['required', 'integer', Rule::exists('clientes', 'CODIGO'), $this->clienteOperable(...)],
             'contacto'         => ['nullable', 'string', 'max:100'],
             'id_plazo_entrega' => ['required', 'integer', Rule::exists('plazos', 'IdPlazo')],
             'lugar_entrega'    => ['nullable', 'string', 'max:100'],
@@ -41,6 +43,19 @@ class CotizacionRequest extends FormRequest
             'items.*.kgs_unit'       => ['nullable', 'numeric', 'min:0'],
             'items.*.pcio_unit'      => ['required', 'numeric', 'min:0'],
         ];
+    }
+
+    /**
+     * Clientes en Baja o Incobrables: no se les generan cotizaciones (tampoco versiones nuevas).
+     * Al modificar una cotización que ya era de ese cliente se deja guardar.
+     */
+    private function clienteOperable(string $attr, mixed $valor, \Closure $fail): void
+    {
+        if ($this->routeIs('cotizaciones.update')) {
+            $actual = Cotizacion::where('Nro_Cotizacion', $this->route('nro'))->where('Version', $this->route('ver'))->value('IdCliente');
+            if ((int) $actual === (int) $valor) return;
+        }
+        if ($msg = Cliente::motivoSinOperaciones($valor)) $fail($msg);
     }
 
     public function attributes(): array

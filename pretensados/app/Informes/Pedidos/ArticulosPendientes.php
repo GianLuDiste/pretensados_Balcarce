@@ -49,7 +49,7 @@ class ArticulosPendientes extends Informe
 
         return new Resultado([
             'mes' => ['label' => 'Mes de entrega', 'oculta' => $this->agruparPor !== 'entrega'],
-            'cliente' => ['label' => 'Cliente'], 'oc' => ['label' => 'OC'], 'fecha_oc' => ['label' => 'Fecha OC', 'tipo' => 'fecha'],
+            'cliente' => ['label' => 'Cliente'], 'oc' => ['label' => 'Pedido'], 'fecha_oc' => ['label' => 'Fecha pedido', 'tipo' => 'fecha'],
             'entrega' => ['label' => 'Entrega', 'tipo' => 'fecha'], 'articulo' => ['label' => 'Artículo'], 'destino' => ['label' => 'Destino'],
             'pedido' => ['label' => 'Pedido', 'tipo' => 'entero'], 'entregado' => ['label' => 'Entregado', 'tipo' => 'entero'],
             'pendiente' => ['label' => 'Pendiente', 'tipo' => 'entero', 'total' => true], 'precio' => ['label' => 'Precio', 'tipo' => 'importe'],

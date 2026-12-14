@@ -165,14 +165,14 @@
             @if ($modifica) <a class="btn sec" href="{{ route('cotizaciones.newVersion', [$nro, $ver]) }}">Nueva versión</a> @endif
             <a class="btn sec" target="_blank" href="{{ route('cotizaciones.print', [$nro, $ver]) }}">Imprimir</a>
             <a class="btn sec" target="_blank" href="{{ route('cotizaciones.print', [$nro, $ver, 'rentab' => 1]) }}">Imprimir con % rentabilidad</a>
-            {{-- Relevamiento: las cotizaciones se convierten en OC con el Nº de OC del cliente y quedan marcadas --}}
+            {{-- Relevamiento: las cotizaciones se convierten en pedidos con el Nº de pedido del cliente y quedan marcadas --}}
             @php($ocs = \App\Http\Controllers\Pedidos\OrdenCompraController::deCotizacion($nro, $ver))
             @foreach ($ocs as $oc)
-                <a class="btn sec" href="{{ auth()->user()->puedeVer('ped-oc') ? route('ped-oc.edit', $oc->{'NRO-INT'}) : (auth()->user()->puedeVer('ped-con-oc') ? route('ped-con-oc.show', $oc->{'NRO-INT'}) : '#') }}"
-                   title="Orden de compra generada desde esta cotización">OC {{ $oc->NUMERO }} ({{ \Illuminate\Support\Carbon::parse($oc->FECHA)->format('d/m/Y') }})</a>
+                <a class="btn sec" href="{{ auth()->user()->puedeVer('ped-oc') ? route('ped-oc.edit', $oc->{'NRO-INT'}) : '#' }}"
+                   title="Pedido generado desde esta cotización">Pedido {{ $oc->NUMERO }} ({{ \Illuminate\Support\Carbon::parse($oc->FECHA)->format('d/m/Y') }})</a>
             @endforeach
             @if (auth()->user()->puedeModificar('ped-oc'))
-                <a class="btn" href="{{ route('ped-oc.desdeCotizacion', [$nro, $ver]) }}">{{ $ocs->isEmpty() ? 'Generar orden de compra' : 'Generar otra OC' }}</a>
+                <a class="btn" href="{{ route('ped-oc.desdeCotizacion', [$nro, $ver]) }}">{{ $ocs->isEmpty() ? 'Generar pedido' : 'Generar otro pedido' }}</a>
             @endif
             @if ($modifica)
                 <button class="btn danger" form="form-eliminar"

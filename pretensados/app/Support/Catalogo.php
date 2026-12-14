@@ -57,12 +57,11 @@ class Catalogo
     {
         return [
             'pedidos' => ['nombre' => 'Pedidos', 'items' => [
-                ['ped-oc',              'Órdenes de compra',            'proceso',  'OrdenC.frm',     'Órdenes de compra de clientes; se generan desde la cotización con el Nº de OC del cliente.'],
-                ['ped-remitos',         'Remitos',                      'proceso',  'remitos.frm',    'Emisión de remitos de entrega contra órdenes de compra.'],
+                ['ped-oc',              'Pedidos de clientes',          'proceso',  'OrdenC.frm',     'Pedidos de clientes; se generan desde la cotización con el Nº de pedido del cliente. Con nivel C solo se consultan.'],
+                ['ped-remitos',         'Remitos',                      'proceso',  'remitos.frm',    'Emisión de remitos de entrega contra pedidos de clientes.'],
                 ['ped-remitos-estado',  'Remitos – Cambio de estado',   'proceso',  'RemEdit.frm',    'Marca remitos como facturables o no facturables.'],
                 ['ped-devoluciones',    'Devoluciones',                 'proceso',  'Devolucion.frm', 'Devolución de mercadería entregada con remito.'],
-                ['ped-con-oc',          'Órdenes de compra',            'consulta', 'BusqOC.frm',     'Consulta de órdenes de compra de clientes.', 'Consultas'],
-                ['ped-con-pendientes',  'Artículos pendientes de entrega', 'consulta', 'ocpdtes.frm', 'Ítems de órdenes de compra aún no entregados.', 'Consultas'],
+                ['ped-con-pendientes',  'Artículos pendientes de entrega', 'consulta', 'ocpdtes.frm', 'Ítems de pedidos de clientes aún no entregados.', 'Consultas'],
                 ['ped-con-remitos',     'Remitos',                      'consulta', 'BusqRem.frm',    'Consulta de remitos emitidos.', 'Consultas'],
                 ['ped-con-rem-no-fact', 'Remitos no facturados',        'consulta', 'RemPdtes.frm',   'Remitos pendientes de facturación.', 'Consultas'],
                 ['ped-inf-entregas-pdtes',       'Entregas pendientes',          'informe', 'infartp.frm', 'Artículos pendientes de entrega por cliente.', 'Informes'],

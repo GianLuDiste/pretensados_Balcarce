@@ -104,9 +104,9 @@ Route::middleware('auth')->group(function () {
     }
 
     // ---------- Pedidos ----------
-    Route::prefix('pedidos/ordenes-compra')->name('ped-oc.')->whereNumber(['nro', 'ver'])->middleware('acceso:ped-oc')->group(function () {
+    Route::prefix('pedidos/pedidos-clientes')->name('ped-oc.')->whereNumber(['nro', 'ver'])->middleware('acceso:ped-oc')->group(function () {
         Route::get('/',                                [OrdenCompraController::class, 'index'])->name('index');
-        Route::get('/nueva',                           [OrdenCompraController::class, 'create'])->name('create')->middleware('acceso:ped-oc,M');
+        Route::get('/nuevo',                           [OrdenCompraController::class, 'create'])->name('create')->middleware('acceso:ped-oc,M');
         Route::get('/desde-cotizacion/{nro}/{ver}',    [OrdenCompraController::class, 'desdeCotizacion'])->name('desdeCotizacion')->middleware('acceso:ped-oc,M');
         Route::post('/',                               [OrdenCompraController::class, 'store'])->name('store')->middleware('acceso:ped-oc,M');
         Route::get('/{nro}',                           [OrdenCompraController::class, 'edit'])->name('edit');
@@ -133,10 +133,6 @@ Route::middleware('auth')->group(function () {
     Route::prefix('pedidos/devoluciones')->name('ped-devoluciones.')->middleware('acceso:ped-devoluciones')->group(function () {
         Route::get('/',  [RemitoController::class, 'devolucion'])->name('index');
         Route::post('/', [RemitoController::class, 'grabarDevolucion'])->name('store')->middleware('acceso:ped-devoluciones,M');
-    });
-    Route::prefix('pedidos/consultas/ordenes-compra')->name('ped-con-oc.')->whereNumber('nro')->middleware('acceso:ped-con-oc')->group(function () {
-        Route::get('/',      [OrdenCompraController::class, 'consulta'])->name('index');
-        Route::get('/{nro}', [OrdenCompraController::class, 'show'])->name('show');
     });
 
     // ---------- Compras (OC a proveedores) ----------
