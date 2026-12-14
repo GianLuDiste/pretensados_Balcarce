@@ -22,7 +22,9 @@
     <section class="panel">
         <h2>Datos de la orden</h2>
         <div class="grid">
-            <div><label for="nro">Nº de OC</label><input id="nro" type="number" min="1" name="nro" value="{{ old('nro', $oc->NroCbte) }}" required></div>
+            <div><label for="nro">Nº de OC</label><input id="nro" value="{{ $oc->NroCbte }}" readonly
+                @unless ($oc->IdOC) title="Número propuesto: el definitivo se asigna al guardar" aria-describedby="nro-ayuda" @endunless>
+                @unless ($oc->IdOC)<small id="nro-ayuda" class="info">Se asigna al guardar.</small>@endunless</div>
             <div class="span2"><label for="proveedor">Proveedor</label>
                 <select id="proveedor" name="proveedor" required><option value="">Elegí un proveedor</option>
                     @foreach ($proveedores as $cod => $rs)<option value="{{ $cod }}" @selected(old('proveedor', $oc->IdProveedor) == $cod)>{{ $rs }}</option>@endforeach
@@ -91,6 +93,24 @@
         document.getElementById('tot-total').textContent = fmt(e.detail + iva);
     });
     t.dispatchEvent(new Event('input'));
+
+    // Fechas: ninguna puede ser anterior a la emisión. La recepción de cada renglón toma por defecto la de la cabecera
+    // (y la sigue mientras no se la cambie a mano).
+    const emision = document.getElementById('fecha'), recep = document.getElementById('fecha_recepcion');
+    const minimo = () => document.querySelectorAll('#fecha_vigencia, #fecha_aprobacion, #fecha_recepcion, #fecha_cierre, #items .recepcion')
+        .forEach(i => { i.min = emision.value; });
+    let recepAnterior = recep.value;
+    emision.addEventListener('change', minimo);
+    recep.addEventListener('change', () => {
+        t.querySelectorAll('tbody .recepcion').forEach(i => { if (!i.value || i.value === recepAnterior) i.value = recep.value; });
+        recepAnterior = recep.value;
+    });
+    document.querySelector('[data-agregar="#items"]')?.addEventListener('click', () => {
+        const i = t.querySelector('tbody tr:last-child .recepcion');
+        if (i && !i.value) i.value = recep.value;
+        minimo();
+    });
+    minimo();
     if (!t.querySelector('tbody tr')) document.querySelector('[data-agregar="#items"]')?.click();
 })();
 </script>

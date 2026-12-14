@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Sistema Compras: órdenes de compra a proveedores (Compras\frmOC.frm) y su consulta (Compras\BusqOC.frm).
+ * Sistema Compras: órdenes de compra a proveedores (Compras\frmOC.frm y Compras\BusqOC.frm, unificadas en una sola pantalla:
+ * con nivel M se modifican, con nivel C solo se consultan).
  *   OC        cabecera (IdOC por CONTADOR_OC.UltimaOC; NroCbte = número impreso), fechas de emisión, vigencia,
  *             aprobación, recepción y cierre, condición de compra, forma de pago, quién confeccionó / retiró / autorizó
  *   OC_ITEMS  renglones con descripción libre, unidad, cantidad, precio, % IVA y fecha de recepción
@@ -22,14 +23,21 @@ class OrdenCompraProveedorController extends Controller
 
     public function index(Request $r)
     {
+        self::ordenarRango($r);
         $r->session()->put(self::FILTROS, $r->query());
 
-        return view('compras.oc_index', $this->listado($r) + ['consulta' => false]);
+        return view('compras.oc_index', $this->listado($r));
     }
 
-    public function consulta(Request $r)
+    /** Si "Hasta" es anterior a "Desde" se intercambian, y el filtro muestra y busca el rango ya acomodado. */
+    public static function ordenarRango(Request $r): void
     {
-        return view('compras.oc_index', $this->listado($r) + ['consulta' => true]);
+        $desde = $r->query('desde');
+        $hasta = $r->query('hasta');
+        if (is_string($desde) && is_string($hasta) && strtotime($desde) && strtotime($hasta) && strtotime($hasta) < strtotime($desde)) {
+            $r->query->set('desde', $hasta);
+            $r->query->set('hasta', $desde);
+        }
     }
 
     public function create()
@@ -45,10 +53,19 @@ class OrdenCompraProveedorController extends Controller
     public function store(Request $r)
     {
         $d = $this->validar($r);
-        DB::table('contador_oc')->increment('UltimaOC');
-        $id = (int) DB::table('contador_oc')->value('UltimaOC');
-        DB::table('oc')->insert(['IdOC' => $id] + self::CBTE + $this->cabecera($d) + ['IdStatus' => 1]);
-        $this->grabarItems($id, $d);
+
+        // El Nº de OC no se carga: es correlativo y se asigna al grabar. Bloquear el contador serializa las altas,
+        // así dos personas que abrieron «Nueva OC» a la vez no graban el mismo número.
+        $id = DB::transaction(function () use (&$d) {
+            DB::table('contador_oc')->lockForUpdate()->first();
+            $d['nro'] = (int) DB::table('oc')->max('NroCbte') + 1;
+            DB::table('contador_oc')->increment('UltimaOC');
+            $id = (int) DB::table('contador_oc')->value('UltimaOC');
+            DB::table('oc')->insert(['IdOC' => $id] + self::CBTE + $this->cabecera($d) + ['IdStatus' => 1]);
+            $this->grabarItems($id, $d);
+
+            return $id;
+        });
 
         return redirect()->route('cmp-oc.edit', $id)->with('ok', "Orden de compra Nº {$d['nro']} grabada.");
     }
@@ -60,8 +77,7 @@ class OrdenCompraProveedorController extends Controller
 
     public function update(Request $r, int $id)
     {
-        $this->buscar($id);
-        $d = $this->validar($r);
+        $d = $this->validar($r) + ['nro' => (int) $this->buscar($id)->NroCbte];
         DB::table('oc')->where('IdOC', $id)->update($this->cabecera($d));
         $this->grabarItems($id, $d);
 
@@ -99,8 +115,12 @@ class OrdenCompraProveedorController extends Controller
             ->when($f['texto'] ?? null, fn ($q, $v) => $q->whereExists(fn ($e) => $e->from('oc_items as i')->whereColumn('i.IdOC', 'o.IdOC')->where('i.Observaciones', 'like', "%{$v}%")))
             ->orderByDesc('o.IdOC')
             ->select('o.*', 'p.RAZON-SOCIAL as PROVEEDOR')
-            ->selectSub(fn ($q) => $q->from('oc_items as i')->whereColumn('i.IdOC', 'o.IdOC')->selectRaw("GROUP_CONCAT(CONCAT(i.Cantidad, ' ', COALESCE(i.IdUnidad, ''), ' ', COALESCE(i.Observaciones, '')) SEPARATOR ' · ')"), 'DETALLE')
             ->paginate(25)->withQueryString();
+
+        // Detalle de cada OC de la página: "cantidad unidad descripción" de sus renglones, separados por " · ".
+        $renglones = DB::table('oc_items')->whereIn('IdOC', $ocs->pluck('IdOC'))->orderBy('IdOC')->orderBy('Nro_Renglon')->get()->groupBy('IdOC');
+        $ocs->getCollection()->each(fn ($o) => $o->DETALLE = ($renglones[$o->IdOC] ?? collect())
+            ->map(fn ($i) => implode(' ', array_filter([0 + $i->Cantidad, $i->IdUnidad, $i->Observaciones], fn ($v) => $v !== null && $v !== '')))->implode(' · '));
 
         return ['ocs' => $ocs, 'proveedores' => DB::table('proveedores')->orderBy('RAZON-SOCIAL')->pluck('RAZON-SOCIAL', 'CODIGO')];
     }
@@ -108,13 +128,12 @@ class OrdenCompraProveedorController extends Controller
     private function validar(Request $r): array
     {
         return $r->validate([
-            'nro'              => ['required', 'integer', 'min:1'],
             'proveedor'        => ['required', 'integer', Rule::exists('proveedores', 'CODIGO')],
             'fecha'            => ['required', 'date'],
-            'fecha_vigencia'   => ['required', 'date'],
-            'fecha_aprobacion' => ['required', 'date'],
-            'fecha_recepcion'  => ['required', 'date'],
-            'fecha_cierre'     => ['required', 'date'],
+            'fecha_vigencia'   => ['required', 'date', 'after_or_equal:fecha'],
+            'fecha_aprobacion' => ['required', 'date', 'after_or_equal:fecha'],
+            'fecha_recepcion'  => ['required', 'date', 'after_or_equal:fecha'],
+            'fecha_cierre'     => ['required', 'date', 'after_or_equal:fecha'],
             'cond_compra'      => ['required', 'integer', Rule::exists('formas de pago', 'CODIGO')],
             'forma_pago'       => ['nullable', 'string', 'max:56'],
             'lugar_entrega'    => ['nullable', 'string', 'max:80'],
@@ -128,9 +147,15 @@ class OrdenCompraProveedorController extends Controller
             'items.*.cantidad' => ['required', 'numeric', 'gt:0'],
             'items.*.precio'   => ['nullable', 'numeric', 'min:0'],
             'items.*.iva'      => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'items.*.recepcion'=> ['nullable', 'date'],
-        ], ['items.required' => 'Cargá al menos un renglón.'], [
-            'nro' => 'Nº de OC', 'cond_compra' => 'condición de compra', 'fecha' => 'fecha de emisión',
+            'items.*.recepcion'=> ['nullable', 'date', 'after_or_equal:fecha'],
+        ], [
+            'items.required'                => 'Cargá al menos un renglón.',
+            'after_or_equal'                => 'La fecha de :attribute no puede ser anterior a la fecha de emisión.',
+            'items.*.recepcion.after_or_equal' => 'Renglón :position: la fecha de recepción no puede ser anterior a la fecha de emisión.',
+            'items.*.cantidad.gt'           => 'Renglón :position: la cantidad debe ser mayor que 0.',
+        ], [
+            'fecha_vigencia' => 'vigencia', 'fecha_aprobacion' => 'aprobación', 'fecha_recepcion' => 'recepción', 'fecha_cierre' => 'cierre',
+            'cond_compra' => 'condición de compra', 'fecha' => 'fecha de emisión',
             'items.*.detalle' => 'descripción', 'items.*.cantidad' => 'cantidad', 'items.*.precio' => 'precio', 'items.*.iva' => '% IVA',
         ]);
     }

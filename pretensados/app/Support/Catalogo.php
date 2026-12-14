@@ -196,8 +196,7 @@ class Catalogo
             ]],
 
             'compras' => ['nombre' => 'Compras', 'items' => [
-                ['cmp-oc',              'Orden de compra',              'proceso',  'Compras\frmOC.frm',  'Órdenes de compra a proveedores.'],
-                ['cmp-con-oc',          'Consulta de OC',               'consulta', 'Compras\BusqOC.frm', 'Consulta de órdenes de compra a proveedores.'],
+                ['cmp-oc',              'Orden de compra',              'proceso',  'Compras\frmOC.frm',  'Órdenes de compra a proveedores. Con nivel C solo se consultan.'],
             ]],
 
             'costos' => ['nombre' => 'Costos', 'items' => [

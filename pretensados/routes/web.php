@@ -135,7 +135,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [RemitoController::class, 'grabarDevolucion'])->name('store')->middleware('acceso:ped-devoluciones,M');
     });
 
-    // ---------- Compras (OC a proveedores) ----------
+    // ---------- Compras (OC a proveedores: nivel M modifica, nivel C consulta) ----------
     Route::prefix('compras/ordenes')->name('cmp-oc.')->whereNumber('id')->middleware('acceso:cmp-oc')->group(function () {
         Route::get('/',              [OrdenCompraProveedorController::class, 'index'])->name('index');
         Route::get('/nueva',         [OrdenCompraProveedorController::class, 'create'])->name('create')->middleware('acceso:cmp-oc,M');
@@ -143,10 +143,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}',          [OrdenCompraProveedorController::class, 'edit'])->name('edit');
         Route::put('/{id}',          [OrdenCompraProveedorController::class, 'update'])->name('update')->middleware('acceso:cmp-oc,M');
         Route::delete('/{id}',       [OrdenCompraProveedorController::class, 'destroy'])->name('destroy')->middleware('acceso:cmp-oc,M');
-        Route::get('/{id}/imprimir', [OrdenCompraProveedorController::class, 'imprimir'])->name('print');
-    });
-    Route::prefix('compras/consulta')->name('cmp-con-oc.')->whereNumber('id')->middleware('acceso:cmp-con-oc')->group(function () {
-        Route::get('/',              [OrdenCompraProveedorController::class, 'consulta'])->name('index');
         Route::get('/{id}/imprimir', [OrdenCompraProveedorController::class, 'imprimir'])->name('print');
     });
 
