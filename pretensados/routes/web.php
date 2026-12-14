@@ -143,6 +143,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}',          [OrdenCompraProveedorController::class, 'edit'])->name('edit');
         Route::put('/{id}',          [OrdenCompraProveedorController::class, 'update'])->name('update')->middleware('acceso:cmp-oc,M');
         Route::delete('/{id}',       [OrdenCompraProveedorController::class, 'destroy'])->name('destroy')->middleware('acceso:cmp-oc,M');
+        Route::put('/{id}/anular',    [OrdenCompraProveedorController::class, 'anular'])->name('anular')->middleware('acceso:cmp-oc,M');
+        Route::put('/{id}/reactivar', [OrdenCompraProveedorController::class, 'reactivar'])->name('reactivar')->middleware('acceso:cmp-oc,M');
         Route::get('/{id}/imprimir', [OrdenCompraProveedorController::class, 'imprimir'])->name('print');
     });
 
@@ -223,6 +225,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/',         [IngresoMateriaPrimaController::class, 'index'])->name('index');
         Route::get('/nuevo',    [IngresoMateriaPrimaController::class, 'create'])->name('create')->middleware('acceso:mat-ingreso,M');
         Route::post('/',        [IngresoMateriaPrimaController::class, 'store'])->name('store')->middleware('acceso:mat-ingreso,M');
+        Route::get('/desde-oc/{oc}', [IngresoMateriaPrimaController::class, 'desdeOc'])->whereNumber('oc')->name('desdeOc')->middleware('acceso:mat-ingreso,M');
         Route::get('/imprimir', [IngresoMateriaPrimaController::class, 'imprimir'])->name('print');
         Route::get('/{nro}',    [IngresoMateriaPrimaController::class, 'edit'])->name('edit');
         Route::put('/{nro}',    [IngresoMateriaPrimaController::class, 'update'])->name('update')->middleware('acceso:mat-ingreso,M');

@@ -4,13 +4,25 @@
 @section('content')
 @php
     $modifica = auth()->user()->puedeModificar('cmp-oc');
+    $noModificable ??= null;   // motivo: tiene ingresos, está anulada o no está pendiente
+    $noEliminable ??= null;    // motivo: tiene ingresos
+    $ingresos ??= collect();
+    $ro = ! $modifica || $noModificable !== null;
+    $estado = $oc->IdStatus ?? \App\Support\EstadoOc::PENDIENTE;
     $f10 = fn ($v) => $v ? substr($v, 0, 10) : '';
-    $filas = old('items', $items->map(fn ($i) => ['detalle' => $i->Observaciones, 'unidad' => $i->IdUnidad, 'cantidad' => 0 + $i->Cantidad,
+    $filas = old('items', $items->map(fn ($i) => ['material' => $i->IdMaterial, 'detalle' => $i->Observaciones, 'unidad' => $i->IdUnidad, 'cantidad' => 0 + $i->Cantidad,
         'precio' => 0 + $i->Precio_Unitario, 'iva' => 0 + $i->Porc_IVA, 'recepcion' => $f10($i->Fecha_Recepcion)])->all());
 @endphp
-<h1>{{ $oc->IdOC ? 'Orden de compra Nº ' . sprintf('%08d', $oc->NroCbte) : 'Nueva orden de compra a proveedor' }}</h1>
+<h1>{{ $oc->IdOC ? 'Orden de compra Nº ' . sprintf('%08d', $oc->NroCbte) : 'Nueva orden de compra a proveedor' }}
+    @if ($oc->IdOC)<span class="badge {{ \App\Support\EstadoOc::clase($estado) }}" style="vertical-align:middle">{{ \App\Support\EstadoOc::nombre($estado) }}</span>@endif</h1>
 
-@if ($errors->any())
+@if ($modifica && $noModificable)
+    <div class="alert info-ro" role="status">{{ $noModificable }}</div>
+@endif
+
+@if ($errors->has('oc'))
+    <div class="alert err" role="alert">{{ $errors->first('oc') }}</div>
+@elseif ($errors->any())
     <div class="alert err" role="alert"><strong>Revisá estos datos:</strong>
         <ul style="margin:.4rem 0 0 1.1rem; padding:0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
 @endif
@@ -18,13 +30,12 @@
 <form method="POST" action="{{ $oc->IdOC ? route('cmp-oc.update', $oc->IdOC) : route('cmp-oc.store') }}" autocomplete="off">
     @csrf
     @if ($oc->IdOC) @method('PUT') @endif
-    <fieldset class="plano" @disabled(! $modifica)>
+    <fieldset class="plano" @disabled($ro)>
     <section class="panel">
         <h2>Datos de la orden</h2>
         <div class="grid">
             <div><label for="nro">Nº de OC</label><input id="nro" value="{{ $oc->NroCbte }}" readonly
-                @unless ($oc->IdOC) title="Número propuesto: el definitivo se asigna al guardar" aria-describedby="nro-ayuda" @endunless>
-                @unless ($oc->IdOC)<small id="nro-ayuda" class="info">Se asigna al guardar.</small>@endunless</div>
+                @unless ($oc->IdOC) placeholder="Se asigna al guardar" @endunless></div>
             <div class="span2"><label for="proveedor">Proveedor</label>
                 <select id="proveedor" name="proveedor" required><option value="">Elegí un proveedor</option>
                     @foreach ($proveedores as $cod => $rs)<option value="{{ $cod }}" @selected(old('proveedor', $oc->IdProveedor) == $cod)>{{ $rs }}</option>@endforeach
@@ -48,11 +59,11 @@
     <section class="panel scroll">
         <h2>Renglones</h2>
         <table id="items" data-items>
-            <thead><tr><th>Descripción</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">Precio unit.</th><th class="num">% IVA</th><th class="num">Subtotal</th><th>Recepción</th><th><span class="sr-only">Quitar</span></th></tr></thead>
+            <thead><tr><th>Materia prima</th><th>Unidad</th><th class="num">Cantidad</th><th class="num">Precio unit.</th><th class="num">% IVA</th><th class="num">Subtotal</th><th>Recepción</th><th><span class="sr-only">Quitar</span></th></tr></thead>
             <tbody>@foreach ($filas as $i => $f) @include('compras._oc_fila', ['i' => $i, 'f' => $f]) @endforeach</tbody>
             <template>@include('compras._oc_fila', ['i' => '__i__', 'f' => ['iva' => 21]])</template>
         </table>
-        @if ($modifica)<button type="button" class="btn sec" data-agregar="#items" style="margin-top:.6rem">Agregar renglón</button>@endif
+        @unless ($ro)<button type="button" class="btn sec" data-agregar="#items" style="margin-top:.6rem">Agregar renglón</button>@endunless
         <p style="text-align:right; margin:.6rem 0 0">Subtotal $ <strong data-total="#items"></strong> · IVA $ <strong id="tot-iva"></strong> · <strong>Total $ <span id="tot-total"></span></strong></p>
     </section>
 
@@ -67,15 +78,33 @@
     </fieldset>
 
     <div class="actions">
-        @if ($modifica)<button class="btn">Guardar</button>@endif
-        <a class="btn sec" href="{{ $volver }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
+        @unless ($ro)<button class="btn">Guardar</button>@endunless
+        <a class="btn sec" href="{{ $volver }}">{{ $ro ? 'Volver' : 'Cancelar' }}</a>
         @if ($oc->IdOC)
             <a class="btn sec" target="_blank" href="{{ route('cmp-oc.print', $oc->IdOC) }}">Imprimir</a>
-            @if ($modifica)<button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma borrar la OC {{ $oc->NroCbte }}?">Eliminar</button>@endif
+            {{-- Ingresos de materia prima generados desde la OC --}}
+            @foreach ($ingresos as $ing)
+                <a class="btn sec" href="{{ auth()->user()->puedeVer('mat-ingreso') ? route('mat-ingreso.edit', $ing->{'NRO-INT'}) : '#' }}"
+                   title="Ingreso de materia prima generado desde esta OC">Ingreso Nº {{ $ing->{'NRO-INT'} }} ({{ \Illuminate\Support\Carbon::parse($ing->FECHA)->format('d/m/Y') }})</a>
+            @endforeach
+            @if (\App\Support\EstadoOc::recibible($estado) && auth()->user()->puedeModificar('mat-ingreso'))
+                <a class="btn" href="{{ route('mat-ingreso.desdeOc', $oc->IdOC) }}">{{ $ingresos->isEmpty() ? 'Generar ingreso' : 'Generar otro ingreso' }}</a>
+            @endif
+            @if ($modifica && (int) $estado === \App\Support\EstadoOc::PENDIENTE && $ingresos->isEmpty())
+                <button class="btn sec" form="form-anular" data-confirmar="¿Confirma anular la OC {{ $oc->NroCbte }}?">Anular</button>
+            @endif
+            @if ($modifica && $oc->IdStatus !== null && (int) $estado === \App\Support\EstadoOc::ANULADA)
+                <button class="btn sec" form="form-reactivar">Reactivar</button>
+            @endif
+            @if ($modifica && ! $noEliminable)<button class="btn danger" form="form-eliminar" data-confirmar="¿Confirma borrar la OC {{ $oc->NroCbte }}?">Eliminar</button>@endif
         @endif
     </div>
 </form>
-@if ($oc->IdOC)<form id="form-eliminar" method="POST" action="{{ route('cmp-oc.destroy', $oc->IdOC) }}">@csrf @method('DELETE')</form>@endif
+@if ($oc->IdOC)
+    <form id="form-eliminar" method="POST" action="{{ route('cmp-oc.destroy', $oc->IdOC) }}">@csrf @method('DELETE')</form>
+    <form id="form-anular" method="POST" action="{{ route('cmp-oc.anular', $oc->IdOC) }}">@csrf @method('PUT')</form>
+    <form id="form-reactivar" method="POST" action="{{ route('cmp-oc.reactivar', $oc->IdOC) }}">@csrf @method('PUT')</form>
+@endif
 @endsection
 
 @push('scripts')
@@ -86,13 +115,20 @@
     t.addEventListener('items:total', e => {
         let iva = 0;
         t.querySelectorAll('tbody tr').forEach(tr => {
-            const c = parseFloat(tr.querySelector('[data-cant]').value) || 0, p = parseFloat(tr.querySelector('[data-precio]').value) || 0, a = parseFloat(tr.querySelector('.iva').value) || 0;
+            const c = parseFloat(tr.querySelector('input[data-cant]').value) || 0, p = parseFloat(tr.querySelector('input[data-precio]').value) || 0, a = parseFloat(tr.querySelector('.iva').value) || 0;
             iva += c * p * a / 100;
         });
         document.getElementById('tot-iva').textContent = fmt(iva);
         document.getElementById('tot-total').textContent = fmt(e.detail + iva);
     });
     t.dispatchEvent(new Event('input'));
+
+    // Al elegir la materia prima se propone su unidad (el precio lo propone la grilla con el costo del material).
+    t.addEventListener('change', e => {
+        if (!e.target.matches('.i-mat')) return;
+        const u = e.target.closest('tr').querySelector('.i-unidad'), o = e.target.selectedOptions[0];
+        if (u && o && o.dataset.unid) u.value = o.dataset.unid;
+    });
 
     // Fechas: ninguna puede ser anterior a la emisión. La recepción de cada renglón toma por defecto la de la cabecera
     // (y la sigue mientras no se la cambie a mano).

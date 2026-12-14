@@ -1,4 +1,5 @@
-@extends('layouts.print', ['titulo' => 'ORDEN DE COMPRA', 'subtitulo' => 'Nº ' . sprintf('%08d', $oc->NroCbte) . ' · ' . \Illuminate\Support\Carbon::parse($oc->Fecha)->format('d/m/Y'), 'vertical' => true, 'volver' => route('cmp-oc.index')])
+@extends('layouts.print', ['titulo' => 'ORDEN DE COMPRA', 'subtitulo' => 'Nº ' . sprintf('%08d', $oc->NroCbte) . ' · ' . \Illuminate\Support\Carbon::parse($oc->Fecha)->format('d/m/Y')
+    . ($oc->IdStatus !== null && (int) $oc->IdStatus === \App\Support\EstadoOc::ANULADA ? ' · ANULADA' : ''), 'vertical' => true, 'volver' => route('cmp-oc.index')])
 @section('content')
 @php($f = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('d/m/Y') : '')
 <table>

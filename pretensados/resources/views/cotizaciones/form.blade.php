@@ -7,7 +7,9 @@
     $action = $modo === 'editar' ? route('cotizaciones.update', [$nro, $ver]) : route('cotizaciones.store');
     // Solo consulta: los datos se muestran bloqueados (fieldset disabled por sección; las pestañas siguen funcionando).
     $modifica = auth()->user()->puedeModificar('cotizaciones');
-    $ro = ! $modifica;
+    $noModificable ??= null;   // motivo: tiene pedidos generados o está adjudicada
+    $noEliminable ??= null;    // motivo: tiene pedidos generados
+    $ro = ! $modifica || $noModificable !== null;
 @endphp
 
 @section('content')
@@ -17,7 +19,13 @@
     @else Nueva cotización @endif
 </h1>
 
-@if ($errors->any())
+@if ($modifica && $noModificable)
+    <div class="alert info-ro" role="status">{{ $noModificable }}</div>
+@endif
+
+@if ($errors->has('cotizacion'))
+    <div class="alert err" role="alert">{{ $errors->first('cotizacion') }}</div>
+@elseif ($errors->any())
     <div class="alert err"><strong>Revisá estos datos:</strong>
         <ul style="margin:.4rem 0 0 1.1rem; padding:0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
     </div>
@@ -157,10 +165,10 @@
     </section>
 
     <div class="actions">
-        @if ($modifica)
+        @unless ($ro)
             <button class="btn">Guardar</button>
-        @endif
-        <a class="btn sec" href="{{ $volver }}">{{ $modifica ? 'Cancelar' : 'Volver' }}</a>
+        @endunless
+        <a class="btn sec" href="{{ $volver }}">{{ $ro ? 'Volver' : 'Cancelar' }}</a>
         @if ($modo === 'editar')
             @if ($modifica) <a class="btn sec" href="{{ route('cotizaciones.newVersion', [$nro, $ver]) }}">Nueva versión</a> @endif
             <a class="btn sec" target="_blank" href="{{ route('cotizaciones.print', [$nro, $ver]) }}">Imprimir</a>
@@ -174,7 +182,7 @@
             @if (auth()->user()->puedeModificar('ped-oc'))
                 <a class="btn" href="{{ route('ped-oc.desdeCotizacion', [$nro, $ver]) }}">{{ $ocs->isEmpty() ? 'Generar pedido' : 'Generar otro pedido' }}</a>
             @endif
-            @if ($modifica)
+            @if ($modifica && ! $noEliminable)
                 <button class="btn danger" form="form-eliminar"
                     data-confirmar="¿Confirma la eliminación de la cotización {{ $nro }}/{{ $ver }}?">Eliminar</button>
             @endif

@@ -89,7 +89,11 @@ class CotizacionController extends Controller
     {
         $c = Cotizacion::buscar($nro, $ver);
 
-        return view('cotizaciones.form', $this->datosVista('editar', $this->desdeCotizacion($c), $nro, $ver));
+        // Con pedidos generados o adjudicada se muestra bloqueada, como en solo consulta (con el motivo).
+        return view('cotizaciones.form', $this->datosVista('editar', $this->desdeCotizacion($c), $nro, $ver) + [
+            'noModificable' => $c->motivoNoModificable(),
+            'noEliminable'  => $c->motivoNoEliminable(),
+        ]);
     }
 
     /** cmdNew del VB: formulario precargado con la versión actual; se guarda como versión siguiente. */
@@ -112,7 +116,9 @@ class CotizacionController extends Controller
 
     public function update(CotizacionRequest $request, int $nro, int $ver)
     {
-        Cotizacion::buscar($nro, $ver); // 404 si no existe
+        if ($msg = Cotizacion::buscar($nro, $ver)->motivoNoModificable()) {   // 404 si no existe
+            return redirect()->route('cotizaciones.edit', [$nro, $ver])->withErrors(['cotizacion' => $msg]);
+        }
         $d = $request->validated();
         $this->svc->actualizar($nro, $ver, $d, $d['items']);
 
@@ -122,7 +128,9 @@ class CotizacionController extends Controller
 
     public function destroy(int $nro, int $ver)
     {
-        Cotizacion::buscar($nro, $ver);
+        if ($msg = Cotizacion::buscar($nro, $ver)->motivoNoEliminable()) {
+            return redirect()->route('cotizaciones.edit', [$nro, $ver])->withErrors(['cotizacion' => $msg]);
+        }
         $this->svc->eliminar($nro, $ver);
 
         return redirect(self::urlConsulta())->with('ok', "Cotización {$nro}/{$ver} eliminada.");

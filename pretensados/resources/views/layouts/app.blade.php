@@ -77,6 +77,8 @@
 // botón .i-del por fila. Cálculo opcional: inputs [data-cant] y [data-precio] → celda/input [data-subtotal];
 // total en [data-total="#tabla"]. Un <select> con opciones data-precio / data-unidad propone esos valores en la fila.
 (function () {
+    // Las opciones del <select> también llevan data-precio / data-unidad: los campos de la fila se buscan excluyendo <option>.
+    const CAMPO = a => '[' + a + ']:not(option)';
     const num = v => parseFloat(String(v).replace(',', '.')) || 0;
     const fmt = v => v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     document.querySelectorAll('table[data-items]').forEach(function (tabla) {
@@ -85,7 +87,7 @@
         function recalcular() {
             let total = 0;
             [...tb.rows].forEach(tr => {
-                const c = tr.querySelector('[data-cant]'), p = tr.querySelector('[data-precio]'), s = tr.querySelector('[data-subtotal]');
+                const c = tr.querySelector(CAMPO('data-cant')), p = tr.querySelector(CAMPO('data-precio')), s = tr.querySelector(CAMPO('data-subtotal'));
                 if (c && p && s) {
                     const st = num(c.value) * num(p.value); total += st;
                     if (s.tagName === 'INPUT') s.value = st.toFixed(2); else s.textContent = fmt(st);
@@ -100,7 +102,7 @@
             tr.querySelector('.i-del')?.addEventListener('click', () => { tr.remove(); recalcular(); });
             tr.querySelectorAll('select').forEach(sel => sel.addEventListener('change', () => {
                 const o = sel.selectedOptions[0]; if (!o) return;
-                const p = tr.querySelector('[data-precio]'), u = tr.querySelector('[data-unidad]');
+                const p = tr.querySelector(CAMPO('data-precio')), u = tr.querySelector(CAMPO('data-unidad'));
                 if (o.dataset.precio !== undefined && p && (!p.value || num(p.value) === 0)) p.value = o.dataset.precio;
                 if (o.dataset.unidad !== undefined && u) { if (u.tagName === 'INPUT') u.value = o.dataset.unidad; else u.textContent = o.dataset.unidad; }
                 recalcular();

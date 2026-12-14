@@ -13,6 +13,10 @@
                 @foreach ($proveedores as $cod => $rs)<option value="{{ $cod }}" @selected(request('proveedor') == $cod)>{{ $rs }}</option>@endforeach
             </select></div>
         <div><label for="texto">Detalle contiene</label><input id="texto" name="texto" value="{{ request('texto') }}"></div>
+        <div><label for="estado">Estado</label>
+            <select id="estado" name="estado"><option value="">Todos</option>
+                @foreach (\App\Support\EstadoOc::NOMBRES as $cod => $txt)<option value="{{ $cod }}" @selected(request('estado') !== null && request('estado') !== '' && (int) request('estado') === $cod)>{{ $txt }}</option>@endforeach
+            </select></div>
         <div><label for="desde">Desde</label><input id="desde" type="date" name="desde" value="{{ request('desde') }}"></div>
         <div><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" value="{{ request('hasta') }}"></div>
         <div class="actions span2">
@@ -25,7 +29,7 @@
 
 <section class="panel scroll">
     <table>
-        <thead><tr><th class="num">Nº OC</th><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th class="num">Total</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+        <thead><tr><th class="num">Nº OC</th><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th class="num">Total</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>
         <tbody>
         @forelse ($ocs as $o)
             <tr>
@@ -34,6 +38,7 @@
                 <td>{{ $o->PROVEEDOR }}</td>
                 <td>{{ \Illuminate\Support\Str::limit($o->DETALLE, 90) }}</td>
                 <td class="num">{{ number_format((float) $o->Total_Neto, 2, ',', '.') }}</td>
+                <td><span class="badge {{ \App\Support\EstadoOc::clase($o->IdStatus) }}">{{ \App\Support\EstadoOc::nombre($o->IdStatus) }}</span></td>
                 <td class="iconos">
                     @include('layouts._ico-abrir', ['href' => route('cmp-oc.edit', $o->IdOC), 'modifica' => $modifica, 'que' => "OC {$o->NroCbte}"])
                     <a class="ico-btn" target="_blank" href="{{ route('cmp-oc.print', $o->IdOC) }}" title="Imprimir OC {{ $o->NroCbte }}" aria-label="Imprimir OC {{ $o->NroCbte }}">
@@ -41,7 +46,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="6" class="info">No hay órdenes de compra para esa búsqueda.</td></tr>
+            <tr><td colspan="7" class="info">No hay órdenes de compra para esa búsqueda.</td></tr>
         @endforelse
         </tbody>
     </table>

@@ -26,7 +26,7 @@
 
 <section class="panel scroll">
     <table>
-        <thead><tr><th class="num">Nº int.</th><th>Fecha</th><th class="num">Nº remito</th><th>Proveedor</th><th class="num">Bultos</th><th class="num">Importe</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+        <thead><tr><th class="num">Nº int.</th><th>Fecha</th><th class="num">Nº remito</th><th>Proveedor</th><th class="num">OC</th><th class="num">Bultos</th><th class="num">Importe</th><th><span class="sr-only">Acciones</span></th></tr></thead>
         <tbody>
         @forelse ($remitos as $r)
             <tr>
@@ -34,12 +34,13 @@
                 <td>{{ $r->FECHA ? \Illuminate\Support\Carbon::parse($r->FECHA)->format('d/m/Y') : '' }}</td>
                 <td class="num">{{ $r->NUMERO ? sprintf('%08d', $r->NUMERO) : '' }}</td>
                 <td><strong>{{ $r->PROVEEDOR_NOMBRE }}</strong></td>
+                <td class="num">{{ $r->OC_NRO ? sprintf('%08d', $r->OC_NRO) : '' }}</td>
                 <td class="num">{{ $r->BULTOS }}</td>
                 <td class="num">{{ number_format((float) $r->{'IMP-TOTAL'}, 2, ',', '.') }}</td>
                 <td class="iconos">@include('layouts._ico-abrir', ['href' => route('mat-ingreso.edit', $r->{'NRO-INT'}), 'modifica' => $modifica, 'que' => "remito {$r->{'NRO-INT'}}"])</td>
             </tr>
         @empty
-            <tr><td colspan="7" class="info">No hay remitos para esa búsqueda.</td></tr>
+            <tr><td colspan="8" class="info">No hay remitos para esa búsqueda.</td></tr>
         @endforelse
         </tbody>
     </table>

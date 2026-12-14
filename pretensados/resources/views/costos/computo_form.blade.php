@@ -92,7 +92,7 @@ document.querySelectorAll('.agregar-mo').forEach(b => b.addEventListener('click'
     const tr = document.querySelector('#' + b.dataset.tabla + ' tbody tr:last-child');
     const sel = tr.querySelector('select');
     sel.value = '{{ $materialMO }}';
-    tr.querySelector('[data-precio]').value = '{{ $costoMO }}';
+    tr.querySelector('input[data-precio]').value = '{{ $costoMO }}';
     tr.querySelector('.es-mo').checked = true;
     sel.dispatchEvent(new Event('change'));
 }));
