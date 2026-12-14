@@ -22,9 +22,12 @@ class ComputoController extends Controller
     {
         $fam = ComputoCostos::familia($familia);
         abort_unless(auth()->user()->puedeVer($fam['acceso']), 403, 'No tiene acceso a este cómputo.');
+        $busca = trim((string) request()->query('q'));
         $articulos = DB::table('articulos as a')->leftJoin('articulos_totales as t', 't.ARTICULO', '=', 'a.CODIGO')
-            ->where('a.IdTipo_Articulo', $fam['tipo'])->orderBy('a.IDENTIFICACION')
-            ->get(['a.CODIGO', 'a.IDENTIFICACION', 'a.DESCRIPCION', 't.VALOR_FINAL_BASE', 't.VALOR_FINAL_ULT', 't.CANTIDAD_PRODUCIDA']);
+            ->where('a.IdTipo_Articulo', $fam['tipo'])
+            ->when($busca !== '', fn ($w) => $w->where(fn ($o) => $o->where('a.IDENTIFICACION', 'like', "%{$busca}%")->orWhere('a.DESCRIPCION', 'like', "%{$busca}%")))
+            ->orderBy('a.IDENTIFICACION')
+            ->paginate(25, ['a.CODIGO', 'a.IDENTIFICACION', 'a.DESCRIPCION', 't.VALOR_FINAL_BASE', 't.VALOR_FINAL_ULT', 't.CANTIDAD_PRODUCIDA'])->withQueryString();
 
         return view('costos.computo_index', ['fam' => $fam, 'articulos' => $articulos, 'familias' => $this->familiasVisibles()]);
     }

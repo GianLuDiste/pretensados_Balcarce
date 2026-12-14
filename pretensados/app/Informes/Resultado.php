@@ -2,6 +2,7 @@
 
 namespace App\Informes;
 
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -17,6 +18,9 @@ class Resultado
 {
     public Collection $filas;
 
+    /** Claves de las filas de la página que se muestra (null = todas: impresión y CSV). */
+    public ?array $enPagina = null;
+
     public function __construct(
         public array $columnas,
         iterable $filas,
@@ -26,7 +30,7 @@ class Resultado
         public ?\Closure $tituloGrupo = null,
         public bool $totalGeneral = true,
     ) {
-        $this->filas = collect($filas)->map(fn ($f) => (array) $f);
+        $this->filas = collect($filas)->map(fn ($f) => (array) $f)->values();
         foreach ($this->columnas as $k => $c) {
             $this->columnas[$k] = $c + ['tipo' => 'texto', 'total' => false, 'label' => $k];
         }
@@ -46,6 +50,31 @@ class Resultado
         }
 
         return $t;
+    }
+
+    /**
+     * Pagina la pantalla: deja marcadas las filas de la página actual. Los grupos, subtotales,
+     * barras y el total general se siguen calculando sobre todas las filas.
+     */
+    public function paginar(int $porPagina = 25): LengthAwarePaginator
+    {
+        $pagina = LengthAwarePaginator::resolveCurrentPage();
+        $claves = $this->filas->keys()->forPage($pagina, $porPagina);
+        $this->enPagina = array_flip($claves->all());
+
+        return new LengthAwarePaginator($claves, $this->filas->count(), $porPagina, $pagina, ['path' => LengthAwarePaginator::resolveCurrentPath()]);
+    }
+
+    /** Filas de $filas que se ven en la página actual. */
+    public function visibles(Collection $filas): Collection
+    {
+        return $this->enPagina === null ? $filas : $filas->filter(fn ($f, $i) => isset($this->enPagina[$i]));
+    }
+
+    /** ¿La página actual incluye la última fila? (ahí va el total general). */
+    public function muestraFinal(): bool
+    {
+        return $this->enPagina === null || ($this->filas->isNotEmpty() && isset($this->enPagina[$this->filas->keys()->last()]));
     }
 
     /** [titulo => filas] respetando el orden de las filas. */

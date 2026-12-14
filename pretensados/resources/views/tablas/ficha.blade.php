@@ -35,23 +35,32 @@
 @endif
 
 <div class="lista-ficha">
-    <section class="panel lista">
+    <section class="panel lista {{ $listar->count() > 1 ? 'ancha' : '' }}">
         <form method="GET" class="barra-lista" role="search">
             <label for="q" class="sr-only">Buscar</label>
             <input id="q" name="q" value="{{ request('q') }}" placeholder="Buscar por código o {{ mb_strtolower(collect($def['buscar'])->map(fn ($c) => $def['campos'][$c]['label'] ?? 'código')->reject(fn ($l) => $l === 'código')->implode(', ')) }}">
+            @foreach ($def['filtros'] ?? [] as $col)
+                @php($p = strtolower($col))
+                <label for="f-{{ $p }}" class="sr-only">{{ $def['campos'][$col]['label'] }}</label>
+                <select id="f-{{ $p }}" name="{{ $p }}" class="filtro" onchange="this.form.submit()">
+                    <option value="">{{ $def['campos'][$col]['label'] }}: todos</option>
+                    @foreach ($textos[$col] as $ov => $ot)<option value="{{ $ov }}" @selected((string) request($p) === (string) $ov)>{{ $ot }}</option>@endforeach
+                    <option value="sin" @selected(request($p) === 'sin')>Sin {{ mb_strtolower($def['campos'][$col]['label']) }}</option>
+                </select>
+            @endforeach
             <button class="btn sec">Buscar</button>
-            @if (request()->filled('q')) <a class="btn sec" href="{{ route($def['codigo'] . '.index') }}">Limpiar</a> @endif
+            @if (collect(['q', ...array_map('strtolower', $def['filtros'] ?? [])])->contains(fn ($k) => request()->filled($k))) <a class="btn sec" href="{{ route($def['codigo'] . '.index') }}">Limpiar</a> @endif
             @if ($modifica && ($def['alta'] ?? true))
                 <a class="btn" href="{{ route($def['codigo'] . '.index', $filtros + ['nuevo' => 1]) }}">+ {{ $def['txt']['nuevo'] }}</a>
             @endif
-            <a class="ico-btn borde" target="_blank" href="{{ route($def['codigo'] . '.print', request()->only('q')) }}" title="Imprimir listado" aria-label="Imprimir listado">
+            <a class="ico-btn borde" target="_blank" href="{{ route($def['codigo'] . '.print', request()->only(['q', ...array_map('strtolower', $def['filtros'] ?? [])])) }}" title="Imprimir listado" aria-label="Imprimir listado">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
             </a>
         </form>
         <div class="scroll">
         <table>
             <thead><tr>
-                <th class="{{ $def['pk_manual'] ? '' : 'num' }}">Código</th>
+                <th class="{{ $def['pk_manual'] ? '' : 'num' }}" style="width:1%; white-space:nowrap">Código</th>
                 @foreach ($listar as $col => $c)<th class="{{ in_array($c['tipo'], ['entero', 'decimal']) ? 'num' : '' }}">{{ $c['label'] }}</th>@endforeach
                 <th class="num">{{ $def['uso_label'] ?? 'En uso' }}</th>
             </tr></thead>

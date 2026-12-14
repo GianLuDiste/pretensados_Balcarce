@@ -14,7 +14,7 @@ class PerfilController extends Controller
 {
     public function index()
     {
-        $perfiles = Perfil::withCount(['accesos' => fn ($q) => $q->where('habilitado', true), 'usuarios'])->orderByDesc('es_admin')->orderBy('nombre')->get();
+        $perfiles = Perfil::withCount(['accesos' => fn ($q) => $q->where('habilitado', true), 'usuarios'])->orderByDesc('es_admin')->orderBy('nombre')->paginate(25);
 
         return view('perfiles.index', compact('perfiles'));
     }

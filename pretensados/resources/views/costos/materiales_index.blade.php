@@ -15,12 +15,15 @@
     <table>
         <thead><tr><th class="num">Código</th><th>Descripción</th><th>Unidad</th><th class="num">Precio de costo</th><th></th></tr></thead>
         <tbody>
-        @foreach ($materiales as $m)
+        @forelse ($materiales as $m)
             <tr><td class="num">{{ $m->CODIGO }}</td><td><strong>{{ $m->DESCRIPCION }}</strong></td><td>{{ $m->IdUnidad }}</td>
                 <td class="num">{{ number_format((float) $m->Pcio_Costo, 2, ',', '.') }}</td>
                 <td class="iconos">@include('layouts._ico-abrir', ['href' => route('cos-materiales.edit', $m->CODIGO), 'modifica' => $modifica, 'que' => $m->DESCRIPCION])</td></tr>
-        @endforeach
+        @empty
+            <tr><td colspan="5" class="info">No hay materiales{{ request('q') ? ' con esa descripción' : '' }}.</td></tr>
+        @endforelse
         </tbody>
     </table>
 </section>
+{{ $materiales->links('vendor.pagination.brand') }}
 @endsection

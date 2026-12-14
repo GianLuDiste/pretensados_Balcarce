@@ -22,13 +22,22 @@
 @if ($errors->any()) <div class="alert err" role="alert">{{ $errors->first() }}</div> @endif
 
 <section class="panel">
-    <form method="GET" class="grid" style="align-items:end">
-        <div><label for="q">Buscar</label><input id="q" name="q" value="{{ request('q') }}" placeholder="Código o {{ mb_strtolower(collect($def['buscar'])->map(fn ($c) => $def['campos'][$c]['label'] ?? 'código')->implode(', ')) }}"></div>
-        <div class="actions">
+    <form method="GET" class="filtros">
+        <div class="f-buscar"><label for="q">Buscar</label><input id="q" name="q" value="{{ request('q') }}" placeholder="Código o {{ mb_strtolower(collect($def['buscar'])->map(fn ($c) => $def['campos'][$c]['label'] ?? 'código')->implode(', ')) }}"></div>
+        @foreach ($def['filtros'] ?? [] as $col)
+            @php($p = strtolower($col))
+            <div class="f-estado"><label for="f-{{ $p }}">{{ $def['campos'][$col]['label'] }}</label>
+                <select id="f-{{ $p }}" name="{{ $p }}">
+                    <option value="">Todos</option>
+                    @foreach ($textos[$col] as $v => $t)<option value="{{ $v }}" @selected((string) request($p) === (string) $v)>{{ $t }}</option>@endforeach
+                    <option value="sin" @selected(request($p) === 'sin')>Sin {{ mb_strtolower($def['campos'][$col]['label']) }}</option>
+                </select></div>
+        @endforeach
+        <div class="actions" style="flex-wrap:nowrap">
             <button class="btn">Buscar</button>
             <a class="btn sec" href="{{ route($def['codigo'] . '.index') }}">Limpiar</a>
             @if ($modifica && ($def['alta'] ?? true)) <a class="btn" href="{{ route($def['codigo'] . '.create') }}">{{ $def['txt']['nuevo'] }} {{ $def['singular'] }}</a> @endif
-            <a class="btn sec" target="_blank" href="{{ route($def['codigo'] . '.print', request()->only('q')) }}">Imprimir listado</a>
+            <a class="btn sec" target="_blank" href="{{ route($def['codigo'] . '.print', request()->only(['q', ...array_map('strtolower', $def['filtros'] ?? [])])) }}">Imprimir listado</a>
         </div>
     </form>
 </section>
@@ -36,7 +45,7 @@
 <section class="panel scroll">
     <table>
         <thead><tr>
-            <th class="{{ $def['pk_manual'] ? '' : 'num' }}">Código</th>
+            <th class="{{ $def['pk_manual'] ? '' : 'num' }}" style="width:1%; white-space:nowrap">Código</th>
             @foreach ($listar as $col => $c)<th class="{{ in_array($c['tipo'], ['entero', 'decimal']) ? 'num' : '' }}">{{ $c['label'] }}</th>@endforeach
             <th><span class="sr-only">Acciones</span></th>
         </tr></thead>

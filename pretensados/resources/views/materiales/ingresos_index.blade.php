@@ -15,7 +15,7 @@
             </select></div>
         <div><label for="desde">Desde</label><input id="desde" type="date" name="desde" value="{{ request('desde') }}"></div>
         <div><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" value="{{ request('hasta') }}"></div>
-        <div class="actions">
+        <div class="actions" style="grid-column: 1 / -1">
             <button class="btn">Buscar</button>
             <a class="btn sec" href="{{ route('mat-ingreso.index') }}">Limpiar</a>
             @if ($modifica)<a class="btn" href="{{ route('mat-ingreso.create') }}">Nuevo ingreso</a>@endif

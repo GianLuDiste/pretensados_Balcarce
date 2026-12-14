@@ -35,6 +35,7 @@
     <section class="panel scroll">
         @include('informes._tabla', ['res' => $resultado])
     </section>
+    {{ $paginas->links('vendor.pagination.brand') }}
 @else
     <p class="info">Elegí los filtros y tocá <strong>Ver</strong>.</p>
 @endif

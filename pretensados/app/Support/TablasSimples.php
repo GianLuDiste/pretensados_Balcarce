@@ -11,6 +11,7 @@ namespace App\Support;
  *   campos: columna => [label, tipo (texto|entero|decimal|select|check|fecha), max, requerido, unico, mayus,
  *                       opciones (array valor => texto | ['tabla','valor','texto']), listar, ayuda, defecto]
  *   fijos: columna => valor que se graba siempre        calculados: columna => fn(array $datos) => valor
+ *   filtros: [columna select, ...] que se ofrecen como filtro en la lista (parámetro = columna en minúsculas; 'sin' = sin valor válido)
  *   editable: fn(object $fila) => bool (si es false, la fila es de solo lectura)
  *   vista: 'ficha' = lista a la izquierda y ficha de alta/edición a la derecha en la misma pantalla (tablas de código + descripción)
  *   uso_label: título de la columna que cuenta en cuántos registros se usa cada fila (por defecto "En uso")
@@ -130,10 +131,10 @@ class TablasSimples
 
             // ---------------- Producción / Materiales ----------------
             'pro-tipos' => ['orden' => 'CODIGO', 'uso_label' => 'Artículos'] + $codigoDescripcion('tipos de articulo', 'Tipos de artículos', 'tipo de artículo', 'TipArt.frm', ['articulos' => 'TIPO']),
-            'mat-tipos' => ['uso_label' => 'Materiales'] + $codigoDescripcion('tipos de material', 'Tipos de materiales', 'tipo de material', 'TipMat.frm', ['materiales' => 'TIPO']),
+            'mat-tipos' => ['orden' => 'CODIGO', 'uso_label' => 'Materiales'] + $codigoDescripcion('tipos de material', 'Tipos de materiales', 'tipo de material', 'TipMat.frm', ['materiales' => 'TIPO']),
             'mat-materias-primas' => [
                 'tabla' => 'materiales', 'pk' => 'CODIGO', 'titulo' => 'Materias primas', 'singular' => 'materia prima', 'vb' => 'MatPrima.frm',
-                'orden' => 'DESCRIPCION', 'buscar' => ['DESCRIPCION'],
+                'orden' => 'DESCRIPCION', 'buscar' => ['DESCRIPCION'], 'filtros' => ['TIPO'], 'vista' => 'ficha',
                 'campos' => [
                     'DESCRIPCION' => ['label' => 'Descripción', 'max' => 50, 'requerido' => true, 'unico' => true, 'mayus' => true, 'listar' => true],
                     'TIPO'        => ['label' => 'Tipo de material', 'tipo' => 'select', 'opciones' => ['tabla' => 'tipos de material', 'valor' => 'CODIGO', 'texto' => 'DESCRIPCION'], 'listar' => true],

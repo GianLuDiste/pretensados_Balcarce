@@ -14,7 +14,7 @@ class AccesoController extends Controller
 {
     public function index()
     {
-        $accesos = Acceso::where('habilitado', true)->withCount('perfiles')->orderBy('orden')->orderBy('nombre')->get();
+        $accesos = Acceso::where('habilitado', true)->withCount('perfiles')->orderBy('orden')->orderBy('nombre')->paginate(25);
 
         return view('accesos.index', compact('accesos'));
     }

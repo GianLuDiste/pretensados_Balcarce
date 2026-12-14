@@ -17,7 +17,7 @@
     <table>
         <thead><tr><th>Acceso</th><th>Código</th><th>Descripción</th><th>Niveles</th><th class="num">Perfiles</th><th><span class="sr-only">Acciones</span></th></tr></thead>
         <tbody>
-        @forelse ($accesos->groupBy(fn ($a) => $a->modulo ?? 'otros') as $lista)
+        @forelse ($accesos->getCollection()->groupBy(fn ($a) => $a->modulo ?? 'otros') as $lista)
             <tr class="fila-grupo"><th colspan="6">{{ $lista->first()->nombreModulo() }}</th></tr>
             @foreach ($lista as $a)
                 <tr>
@@ -37,4 +37,5 @@
         </tbody>
     </table>
 </section>
+{{ $accesos->links('vendor.pagination.brand') }}
 @endsection

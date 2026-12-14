@@ -37,4 +37,5 @@
         </tbody>
     </table>
 </section>
+{{ $perfiles->links('vendor.pagination.brand') }}
 @endsection

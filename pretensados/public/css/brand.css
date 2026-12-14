@@ -198,6 +198,7 @@ button.ico-btn { background: none; cursor: pointer; padding: 0; font: inherit; }
 .filtros .f-cliente { flex: 1 1 14rem; }
 .filtros .f-fecha { flex: 0 0 auto; }
 .filtros .f-estado { flex: 0 1 15rem; }
+.filtros .f-buscar { flex: 0 1 18rem; }
 .filtros .actions { flex: 0 0 auto; }
 
 /* Cabecera de la cotización: Fecha y % s/Costo a la derecha, cada uno a la mitad del ancho anterior */
@@ -419,6 +420,8 @@ dialog.confirmar[open] { animation: conf-in .14s ease-out; }
 .lista-ficha .ficha { flex: 0 1 420px; min-width: 0; border-top: 3px solid var(--lime); }
 .barra-lista { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .85rem; border-bottom: 1px solid var(--line); }
 .barra-lista input { flex: 1 1 12rem; width: auto; }
+.barra-lista select.filtro { flex: 0 1 13rem; width: auto; }
+.lista-ficha .lista.ancha { flex: 1 1 640px; }   /* listas con varias columnas: usan el ancho que deja la ficha */
 .ico-btn.borde { width: 40px; height: 40px; color: var(--text); border-color: var(--line); }
 .lista th { background: rgba(30,39,64,.45); }
 .lista th, .lista td { padding-left: .9rem; padding-right: .9rem; }

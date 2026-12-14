@@ -214,7 +214,20 @@ class TablaController extends Controller
 
     private function consulta(array $def, Request $r): Builder
     {
-        return DB::table($def['tabla'])
+        $q = DB::table($def['tabla']);
+        foreach ($def['filtros'] ?? [] as $col) {
+            $v = (string) $r->query(strtolower($col));
+            if ($v === '') continue;
+            $op = $def['campos'][$col]['opciones'];
+            if ($v === 'sin') {
+                // sin valor o con un valor que no existe en la tabla de opciones (en el VB quedó 0)
+                $q->where(fn ($w) => $w->whereNull($col)->orWhereNotIn($col, isset($op['tabla']) ? DB::table($op['tabla'])->select($op['valor']) : array_keys($op)));
+            } else {
+                $q->where($col, $v);
+            }
+        }
+
+        return $q
             ->when($r->filled('q'), function ($q) use ($def, $r) {
                 $t = '%' . $r->q . '%';
                 $q->where(function ($w) use ($def, $t, $r) {

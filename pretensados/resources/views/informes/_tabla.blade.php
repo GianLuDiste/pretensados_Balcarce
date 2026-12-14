@@ -35,24 +35,28 @@
         @foreach ($cols as $c)<th class="{{ Resultado::esNumerico($c['tipo']) ? 'num' : '' }}" @if ($c['tipo'] === 'barra') style="width:30%" @endif>{{ $c['label'] }}</th>@endforeach
     </tr></thead>
     <tbody>
-    @forelse ($res->grupos() as $titulo => $filas)
+    @if ($res->filas->isEmpty())
+        <tr><td colspan="{{ $n }}" class="info">No hay datos para los filtros elegidos.</td></tr>
+    @endif
+    @foreach ($res->grupos() as $titulo => $todas)
+        @php($filas = $res->visibles($todas))
+        @continue($filas->isEmpty())
         @if ($res->agrupar)
-            <tr class="fila-grupo grupo"><th colspan="{{ $n }}">{{ $titulo }}</th></tr>
+            <tr class="fila-grupo grupo"><th colspan="{{ $n }}">{{ $titulo }}{{ $filas->keys()->first() !== $todas->keys()->first() ? ' (continuación)' : '' }}</th></tr>
         @endif
         @foreach ($filas as $fila)
             <tr @if (! empty($fila['_clase'])) class="{{ $fila['_clase'] }}" @endif>
                 @foreach ($cols as $k => $c)<td class="{{ Resultado::esNumerico($c['tipo']) ? 'num' : '' }} {{ $c['tipo'] === 'fecha' ? 'nowrap' : '' }}">{!! $celda($fila, $k, $c) !!}</td>@endforeach
             </tr>
         @endforeach
-        @if ($res->agrupar && $res->hayTotales())
-            {!! $filaTotales($res->totales($filas), 'Subtotal ' . $titulo, 'fila-subtotal sub') !!}
+        @if ($res->agrupar && $res->hayTotales() && $filas->keys()->last() === $todas->keys()->last())
+            {!! $filaTotales($res->totales($todas), 'Subtotal ' . $titulo, 'fila-subtotal sub') !!}
         @endif
-    @empty
-        <tr><td colspan="{{ $n }}" class="info">No hay datos para los filtros elegidos.</td></tr>
-    @endforelse
-    @if ($res->filas->isNotEmpty() && $res->hayTotales() && $res->totalGeneral)
+    @endforeach
+    @if ($res->filas->isNotEmpty() && $res->hayTotales() && $res->totalGeneral && $res->muestraFinal())
         {!! $filaTotales($res->totales(), 'Total general', 'fila-total tot') !!}
     @endif
     </tbody>
 </table>
+@if ($res->filas->isNotEmpty() && $res->hayTotales() && $res->totalGeneral && ! $res->muestraFinal())<p class="info muted">El total general figura en la última página.</p>@endif
 @foreach ($res->notas as $nota)<p class="info muted">{{ $nota }}</p>@endforeach

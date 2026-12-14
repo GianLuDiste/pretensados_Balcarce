@@ -98,7 +98,7 @@ class CostosController extends Controller
     {
         $q = DB::table('materiales')->when($r->filled('q'), fn ($w) => $w->where('DESCRIPCION', 'like', '%' . $r->q . '%'))->orderBy('DESCRIPCION');
 
-        return view('costos.materiales_index', ['materiales' => $q->get(['CODIGO', 'DESCRIPCION', 'IdUnidad', 'Pcio_Costo'])]);
+        return view('costos.materiales_index', ['materiales' => $q->paginate(25, ['CODIGO', 'DESCRIPCION', 'IdUnidad', 'Pcio_Costo'])->withQueryString()]);
     }
 
     public function material(?int $id = null)

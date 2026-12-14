@@ -16,10 +16,13 @@ class InformeController extends Controller
         $ver = $r->has('ver') || $inf->automatico;
         $f = $r->has('ver') ? $this->filtros($r, $inf) : $inf->defectos() + array_fill_keys(array_keys($inf->filtros()), null);
 
+        $resultado = $ver ? $inf->resultado($f) : null;
+
         return view($inf->vista ?? 'informes.show', [
             'inf'       => $inf,
             'f'         => $f,
-            'resultado' => $ver ? $inf->resultado($f) : null,
+            'resultado' => $resultado,
+            'paginas'   => $resultado?->paginar(25)->withQueryString(),   // solo la pantalla; impresión y CSV van completos
         ]);
     }
 

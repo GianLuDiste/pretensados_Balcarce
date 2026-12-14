@@ -24,7 +24,7 @@ class SeguimientoCotizacionController extends Controller
             ->when($f['estado'] ?? null, fn ($q, $v) => $q->where('IdStatus', $v))
             ->when($f['desde'] ?? null, fn ($q, $v) => $q->whereDate('Fecha', '>=', $v))
             ->orderByDesc('Nro_Cotizacion')->orderByDesc('Version')
-            ->paginate(30)->withQueryString();
+            ->paginate(25)->withQueryString();
 
         return view('cotizaciones.seguimiento', ['cotizaciones' => $cotizaciones, 'estados' => CotizacionEstado::orderBy('estado')->get(), 'f' => $f]);
     }
